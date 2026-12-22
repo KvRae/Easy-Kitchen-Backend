@@ -1,8 +1,8 @@
-const express = require('express')
-const router = express.Router()
+import { Router } from 'express';
+import { authLimiter, loginLimiter, resetLimiter } from '../middleware/rate-limits';
+import * as AuthController from '../controllers/AuthController';
 
-const { authLimiter, loginLimiter, resetLimiter } = require('../middleware/rate-limits')
-const AuthController = require('../controllers/AuthController')
+const router = Router();
 
 const limit = authLimiter()
 
@@ -253,4 +253,4 @@ router.post('/refresh', limit, AuthController.refresh)
  */
 router.post('/logout', AuthController.logout)
 
-module.exports = router
+export default router;

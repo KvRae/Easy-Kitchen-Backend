@@ -69,6 +69,24 @@ test('recipes belong to the signed-in user, whatever the body says', async () =>
     await call('patch', url, owner, { name: 'Better pie' }).expect(200)
 })
 
+test('recipes keep their numbered ingredients and measures', async () => {
+    const { body } = await call('post', '/api/recettes', owner, {
+        name: 'Rice', description: 'Plain', difficulty: 'Facile',
+        strIngredient1: 'Rice', strMeasure1: '1 cup', strIngredient20: 'Salt', strIngredient21: 'Ignored'
+    }).expect(201)
+    assert.equal(body.data.strIngredient20, 'Salt')
+    assert.equal(body.data.strIngredient21, undefined)
+
+    const url = `/api/recettes/${body.data._id}`
+    const updated = await call('patch', url, owner,
+        { strMeasure1: '2 cups', isBio: false, difficulty: 'Moyenne', userId: other.id, likes: 99 }).expect(200)
+    const { strIngredient1, strMeasure1, difficulty, userId, likes } = updated.body.data
+    assert.deepEqual([strIngredient1, strMeasure1, difficulty, userId, likes],
+        ['Rice', '2 cups', 'Moyenne', owner.id, 0])
+    await call('patch', url, owner, { difficulty: 'Hard' }).expect(400)
+    await call('delete', url, owner).expect(200)
+})
+
 test('likes count for the signed-in user', async () => {
     const url = `/api/recettes/${recetteId}`
     await call('post', `${url}/like`, null, { userId: owner.id }).expect(401)

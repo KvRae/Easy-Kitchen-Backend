@@ -1,8 +1,9 @@
-const mongoose = require('mongoose');
-const { Ingredient } = require('../models/ingredient');
+import { RequestHandler } from 'express';
+import { isValidObjectId } from 'mongoose';
+import { Ingredient } from '../models/ingredient';
 
 // get all ingredients
-exports.getAll = async (req, res) => {
+export const getAll: RequestHandler = async (req, res) => {
     try {
         const ingredients = await Ingredient.find();
 
@@ -22,7 +23,7 @@ exports.getAll = async (req, res) => {
 }
 
 // add ingredient
-exports.add = async (req, res) => {
+export const add: RequestHandler = async (req, res) => {
     const { strIngredient, strDescription } = req.body;
 
     // Validate required fields
@@ -73,7 +74,7 @@ exports.add = async (req, res) => {
 }
 
 // update ingredient
-exports.edit = async (req, res) => {
+export const edit: RequestHandler = async (req, res) => {
     const { _id, strIngredient, strDescription } = req.body;
 
     // Validate required fields
@@ -84,7 +85,7 @@ exports.edit = async (req, res) => {
     }
 
     // Validate MongoDB ObjectId
-    if (!mongoose.Types.ObjectId.isValid(_id)) {
+    if (!isValidObjectId(_id)) {
         return res.status(400).json({ error: 'Invalid ingredient ID format' });
     }
 
@@ -140,7 +141,7 @@ exports.edit = async (req, res) => {
 }
 
 // delete ingredient by id
-exports.delete = async (req, res) => {
+export const remove: RequestHandler = async (req, res) => {
     const { id } = req.body;
 
     // Validate required field
@@ -149,7 +150,7 @@ exports.delete = async (req, res) => {
     }
 
     // Validate MongoDB ObjectId
-    if (!mongoose.Types.ObjectId.isValid(id)) {
+    if (!isValidObjectId(id)) {
         return res.status(400).json({ error: 'Invalid ingredient ID format' });
     }
 
@@ -167,24 +168,5 @@ exports.delete = async (req, res) => {
     } catch (error) {
         console.error('Error deleting ingredient:', error);
         res.status(500).json({ error: 'An error occurred while deleting the ingredient' });
-    }
-}
-
-// delete all ingredients
-exports.deleteAll = async (req, res) => {
-    try {
-        const result = await Ingredient.deleteMany({});
-
-        if (result.deletedCount === 0) {
-            return res.status(404).json({ message: 'No ingredients found to delete' });
-        }
-
-        return res.status(200).json({
-            message: 'All ingredients deleted successfully',
-            deletedCount: result.deletedCount
-        });
-    } catch (error) {
-        console.error('Error deleting all ingredients:', error);
-        res.status(500).json({ error: 'An error occurred while deleting ingredients' });
     }
 }

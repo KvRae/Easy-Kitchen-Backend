@@ -1,18 +1,19 @@
-const { User } = require('../models/user');
-const { Session } = require('../models/session');
-const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
-const path = require('path');
-const tokens = require('../services/tokens');
-const { sendImage } = require('../middleware/upload');
+import { RequestHandler } from 'express';
+import bcrypt from 'bcryptjs';
+import { isValidObjectId } from 'mongoose';
+import path from 'path';
+import { sendImage } from '../middleware/upload';
+import { Session } from '../models/session';
+import { User, UserDocument } from '../models/user';
+import * as tokens from '../services/tokens';
 
 // get user by id
-exports.getUserbyid = async (req, res) => {
+export const getUserbyid: RequestHandler = async (req, res) => {
     try {
         const { id } = req.params;
 
         // Validate MongoDB ObjectId
-        if (!mongoose.Types.ObjectId.isValid(id)) {
+        if (!isValidObjectId(id)) {
             return res.status(400).json({ error: 'Invalid user ID format' });
         }
 
@@ -32,34 +33,14 @@ exports.getUserbyid = async (req, res) => {
     }
 }
 
-// get all users
-exports.getAllUser = async (req, res) => {
-    try {
-        const users = await User.find().populate('recettes').populate('comments');
-
-        if (!users || users.length === 0) {
-            return res.status(404).json({ message: 'No users found' });
-        }
-
-        return res.status(200).json({
-            message: 'Users retrieved successfully',
-            count: users.length,
-            data: users
-        });
-    } catch (error) {
-        console.error('Error fetching all users:', error);
-        res.status(500).json({ error: 'An error occurred while retrieving users' });
-    }
-}
-
 // update user
-exports.updateUser = async (req, res) => {
+export const updateUser: RequestHandler = async (req, res) => {
     try {
         const { id } = req.params;
         const { username, email, phone } = req.body;
 
         // Validate MongoDB ObjectId
-        if (!mongoose.Types.ObjectId.isValid(id)) {
+        if (!isValidObjectId(id)) {
             return res.status(400).json({ error: 'Invalid user ID format' });
         }
 
@@ -97,7 +78,7 @@ exports.updateUser = async (req, res) => {
             return res.status(400).json({ error: 'Phone number must be at least 8 characters long' });
         }
 
-        const updateData = {};
+        const updateData: Partial<Pick<UserDocument, 'username' | 'email' | 'phone'>> = {};
         if (username) updateData.username = username.trim();
         if (email) updateData.email = email.trim();
         if (phone) updateData.phone = phone.trim();
@@ -126,12 +107,12 @@ exports.updateUser = async (req, res) => {
 }
 
 // delete user
-exports.deleteUser = async (req, res) => {
+export const deleteUser: RequestHandler = async (req, res) => {
     try {
         const { id } = req.params;
 
         // Validate MongoDB ObjectId
-        if (!mongoose.Types.ObjectId.isValid(id)) {
+        if (!isValidObjectId(id)) {
             return res.status(400).json({ error: 'Invalid user ID format' });
         }
 
@@ -154,7 +135,7 @@ exports.deleteUser = async (req, res) => {
 }
 
 // change password
-exports.changePassword = async (req, res) => {
+export const changePassword: RequestHandler = async (req, res) => {
     try {
         const { oldPassword, newPassword } = req.body;
         const { id } = req.params;
@@ -165,7 +146,7 @@ exports.changePassword = async (req, res) => {
         }
 
         // Validate MongoDB ObjectId
-        if (!mongoose.Types.ObjectId.isValid(id)) {
+        if (!isValidObjectId(id)) {
             return res.status(400).json({ error: 'Invalid user ID format' });
         }
 
@@ -176,7 +157,7 @@ exports.changePassword = async (req, res) => {
 
         const user = await User.findById(id).select('+password');
 
-        if (!user) {
+        if (!user || !user.password) {
             return res.status(404).json({ error: 'User not found' });
         }
 
@@ -192,6 +173,9 @@ exports.changePassword = async (req, res) => {
 
         // Signs out every device, then starts a new session for this one
         const updatedUser = await tokens.replacePassword(id, hashedPassword);
+        if (!updatedUser) {
+            return res.status(404).json({ error: 'User not found' });
+        }
         const session = await tokens.createSession(updatedUser);
 
         console.log('Password changed successfully for user:', id);
@@ -206,23 +190,17 @@ exports.changePassword = async (req, res) => {
 }
 
 // upload user image
-exports.uploadImage = async (req, res) => {
+export const uploadImage: RequestHandler = async (req, res) => {
     try {
         const { userId } = req.params;
 
         // Validate MongoDB ObjectId
-        if (!mongoose.Types.ObjectId.isValid(userId)) {
+        if (!isValidObjectId(userId)) {
             return res.status(400).json({ error: 'Invalid user ID format' });
         }
 
         if (!req.file || !req.file.path) {
             return res.status(400).json({ error: 'File not found or file path missing' });
-        }
-
-        // Check if user exists
-        const user = await User.findById(userId);
-        if (!user) {
-            return res.status(404).json({ error: 'User not found' });
         }
 
         const fileUrl = path.basename(req.file.path);
@@ -233,6 +211,10 @@ exports.uploadImage = async (req, res) => {
             { image: fullFileUrl },
             { new: true }
         ).populate('recettes').populate('comments');
+
+        if (!updatedUser) {
+            return res.status(404).json({ error: 'User not found' });
+        }
 
         const token = tokens.issueAccessToken(updatedUser);
 
@@ -249,4 +231,4 @@ exports.uploadImage = async (req, res) => {
 }
 
 // get user image
-exports.getImage = (req, res) => sendImage(res, req.params.userId, req.params.imageName);
+export const getImage: RequestHandler = (req, res) => sendImage(res, req.params.userId, req.params.imageName);

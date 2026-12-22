@@ -1,9 +1,9 @@
-var express = require('express');
-var router = express.Router();
+import { Router } from 'express';
+import { Comment } from '../models/comment';
+import { requireAuth, requireOwner } from '../middleware/auth';
+import * as commentCtrl from '../controllers/CommentController';
 
-const { Comment } = require('../models/comment');
-const { requireAuth, requireOwner } = require('../middleware/auth');
-const commentCtrl = require('../controllers/CommentController');
+const router = Router();
 
 /**
  * @swagger
@@ -136,6 +136,6 @@ router.patch('/:id', requireAuth, requireOwner(Comment, 'user', 'id'), commentCt
  *       401:
  *         description: Unauthorized
  */
-router.delete('/:id', requireAuth, requireOwner(Comment, 'user', 'id'), commentCtrl.delete);
+router.delete('/:id', requireAuth, requireOwner(Comment, 'user', 'id'), commentCtrl.remove);
 
-module.exports = router;
+export default router;

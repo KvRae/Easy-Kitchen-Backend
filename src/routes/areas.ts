@@ -1,8 +1,7 @@
-const express = require('express');
-const router = express.Router();
+import { Router } from 'express';
+import * as areaCtrl from '../controllers/AreaController';
 
-const { Area: area } = require('../models/area');
-const areaCtrl = require('../controllers/AreaController');
+const router = Router();
 
 /**
  * @swagger
@@ -68,4 +67,4 @@ router.get('/', areaCtrl.getAll);
  */
 router.get('/:id', areaCtrl.getById);
 
-module.exports = router;
+export default router;

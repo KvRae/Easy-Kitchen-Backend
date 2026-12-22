@@ -1,20 +1,22 @@
-const { User } = require('../models/user')
-const bcrypt = require('bcryptjs')
-const nodemailer = require("nodemailer");
-const { OAuth2Client } = require('google-auth-library');
-const tokens = require('../services/tokens')
-const passwordReset = require('../services/passwordReset')
+import bcrypt from 'bcryptjs'
+import { RequestHandler } from 'express'
+import { OAuth2Client, TokenPayload } from 'google-auth-library'
+import nodemailer, { SendMailOptions } from 'nodemailer'
+import { User } from '../models/user'
+import * as passwordReset from '../services/passwordReset'
+import * as tokens from '../services/tokens'
+
 const CLIENT_ID = process.env.CLIENT_ID;
 const client = new OAuth2Client(CLIENT_ID);
 
-const isText = (value) => typeof value === 'string' && value.trim() !== ''
-const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
+const isText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
+const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
 
 // Compared against when the account does not exist, so both cases take the same time
 const DUMMY_HASH = bcrypt.hashSync(tokens.randomToken(), 10)
 
 
-const register = async (req, res) => {
+export const register: RequestHandler = async (req, res) => {
     const { username, email, password, phone } = req.body;
 
     // Validate required fields
@@ -34,7 +36,7 @@ const register = async (req, res) => {
     }
 
     // Validate phone only if provided (allow optional)
-    let normalizedPhone;
+    let normalizedPhone: string | undefined;
     if (phone !== undefined && phone !== null && String(phone).trim() !== '') {
         normalizedPhone = String(phone).trim();
         if (normalizedPhone.length < 8) {
@@ -82,7 +84,7 @@ const register = async (req, res) => {
             }
         });
     } catch (err) {
-        if (err.code === 11000) {
+        if ((err as { code?: number }).code === 11000) {
             return res.status(400).json({ error: 'User already exists with this username or email' });
         }
         console.error('Error in register:', err);
@@ -93,7 +95,7 @@ const register = async (req, res) => {
 
 
 
-const login = async (req, res) => {
+export const login: RequestHandler = async (req, res) => {
     const { username, email, password } = req.body;
 
     // Validate that at least one login field is provided
@@ -111,7 +113,7 @@ const login = async (req, res) => {
         const loginField = isText(email) ? { email } : { username };
 
         const user = await User.findOne(loginField).select('+password');
-        const valid = await bcrypt.compare(password, user ? user.password : DUMMY_HASH);
+        const valid = await bcrypt.compare(password, user?.password ?? DUMMY_HASH);
         if (!user || !valid) {
             return res.status(401).json({ error: 'Incorrect username or email, or password' });
         }
@@ -136,7 +138,7 @@ const login = async (req, res) => {
 };
 
 
-const refresh = async (req, res) => {
+export const refresh: RequestHandler = async (req, res) => {
     try {
         const session = await tokens.rotateSession(req.body.refreshToken);
         if (!session) {
@@ -149,7 +151,7 @@ const refresh = async (req, res) => {
     }
 };
 
-const logout = async (req, res) => {
+export const logout: RequestHandler = async (req, res) => {
     try {
         await tokens.endSession(req.body.refreshToken);
         return res.status(200).json({ message: 'User logged out successfully' });
@@ -159,7 +161,7 @@ const logout = async (req, res) => {
     }
 }
 
-const loginWithGoogle = async (req, res) => {
+export const loginWithGoogle: RequestHandler = async (req, res) => {
     const { idToken } = req.body;
 
     // Validate input
@@ -175,12 +177,12 @@ const loginWithGoogle = async (req, res) => {
 
     try {
         // Verify the token with Google
-        let payload;
+        let payload: TokenPayload | undefined;
         try {
             const ticket = await client.verifyIdToken({ idToken, audience: CLIENT_ID });
             payload = ticket.getPayload();
         } catch (error) {
-            console.error('Google idToken rejected:', error.message);
+            console.error('Google idToken rejected:', error instanceof Error ? error.message : error);
         }
         if (!payload || !payload.email || !payload.email_verified) {
             return res.status(401).json({ error: 'Invalid or expired token' });
@@ -224,7 +226,7 @@ const loginWithGoogle = async (req, res) => {
     }
 };
 
-const forgotPassword = async (req, res) => {
+export const forgotPassword: RequestHandler = async (req, res) => {
     const { email } = req.body;
 
     // Validate email input
@@ -330,7 +332,7 @@ const forgotPassword = async (req, res) => {
     }
 };
 
-const verifyResetCode = async (req, res) => {
+export const verifyResetCode: RequestHandler = async (req, res) => {
     const { resetCode, token } = req.body;
 
     if (!resetCode || !isText(token)) {
@@ -360,7 +362,7 @@ const verifyResetCode = async (req, res) => {
 // for a few minutes after the code was verified. Set ALLOW_LEGACY_RESET=false to require the token.
 const legacyResetAllowed = () => process.env.ALLOW_LEGACY_RESET !== 'false';
 
-const resetPassword = async (req, res) => {
+export const resetPassword: RequestHandler = async (req, res) => {
     const { email, password, resetToken } = req.body;
 
     if (!isText(resetToken) && !isText(email)) {
@@ -399,7 +401,7 @@ const resetPassword = async (req, res) => {
     }
 }
 
-async function sendEmail(mailOptions) {
+async function sendEmail(mailOptions: SendMailOptions): Promise<boolean> {
     try {
         if (!process.env.GMAIL_USER || !process.env.GMAIL_PASSWORD) {
             console.error('Gmail credentials are not configured in environment variables');
@@ -424,11 +426,8 @@ async function sendEmail(mailOptions) {
         console.log('Email sent successfully:', info.response);
         return true;
     } catch (error) {
-        console.error('Error sending email:', error.message);
+        console.error('Error sending email:', error instanceof Error ? error.message : error);
         console.error('Full error:', error);
         return false;
     }
 }
-
-
-module.exports = { register,login,refresh,logout,loginWithGoogle,forgotPassword,verifyResetCode,resetPassword }

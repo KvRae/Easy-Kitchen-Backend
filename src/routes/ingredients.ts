@@ -1,9 +1,8 @@
-var express = require('express');
-var router = express.Router();
+import { Router } from 'express';
+import { requireAuth, requireAdmin } from '../middleware/auth';
+import * as IngCtrl from '../controllers/IngredientsController';
 
-const { Ingredient: Ing } = require('../models/ingredient');
-const { requireAuth, requireAdmin } = require('../middleware/auth');
-const IngCtrl = require('../controllers/IngredientsController');
+const router = Router();
 
 /**
  * @swagger
@@ -127,6 +126,6 @@ router.patch('/:id', requireAuth, requireAdmin, IngCtrl.edit);
  *       401:
  *         description: Unauthorized
  */
-router.delete('/:id', requireAuth, requireAdmin, IngCtrl.delete);
+router.delete('/:id', requireAuth, requireAdmin, IngCtrl.remove);
 
-module.exports = router;
+export default router;
