@@ -1,14 +1,17 @@
-const { test, before, after } = require('node:test')
-const assert = require('node:assert')
-const fs = require('fs')
-const path = require('path')
-const { app, request, start, stop, signUp, as } = require('./helpers')
-const { User } = require('../src/models/user')
-const { Food } = require('../src/models/food')
-const { Ingredient } = require('../src/models/ingredient')
-const { Category } = require('../src/models/category')
+import { test, before, after } from 'node:test'
+import assert from 'node:assert'
+import fs from 'fs'
+import path from 'path'
+import { TestUser, app, request, start, stop, signUp, as } from './helpers'
+import { UPLOAD_DIR } from './env'
+import { User } from '../src/models/user'
+import { Food } from '../src/models/food'
+import { Ingredient } from '../src/models/ingredient'
+import { Category } from '../src/models/category'
 
-let owner, other, recetteId, commentId
+type Method = 'get' | 'post' | 'patch' | 'put' | 'delete'
+
+let owner: TestUser, other: TestUser, recetteId: string, commentId: string
 before(async () => {
     await start()
     owner = await signUp()
@@ -17,7 +20,7 @@ before(async () => {
 after(stop)
 
 const PNG = Buffer.from('89504e470d0a1a0a', 'hex')
-const call = (method, url, user, body = {}) => {
+const call = (method: Method, url: string, user?: TestUser | null, body: object = {}) => {
     const req = request(app)[method](url)
     return (user ? as(user, req) : req).send(body)
 }
@@ -34,7 +37,7 @@ test('the public endpoints used by the app need no token and keep their shape', 
 
 test('users can only read and change their own account', async () => {
     const url = `/api/users/${owner.id}`
-    for (const method of ['get', 'patch', 'put', 'delete']) {
+    for (const method of ['get', 'patch', 'put', 'delete'] as const) {
         await call(method, url).expect(401)
         await call(method, url, other, { username: 'hacked' }).expect(403)
     }
@@ -51,7 +54,7 @@ test('users can only read and change their own account', async () => {
 test('registration cannot set a role', async () => {
     await call('post', '/api/register', null,
         { username: 'sneaky', email: 'sneaky@example.com', password: 'password', role: 'admin' }).expect(201)
-    assert.equal((await User.findOne({ username: 'sneaky' })).role, 'user')
+    assert.equal((await User.findOne({ username: 'sneaky' }))!.role, 'user')
 })
 
 test('recipes belong to the signed-in user, whatever the body says', async () => {
@@ -62,7 +65,7 @@ test('recipes belong to the signed-in user, whatever the body says', async () =>
     assert.equal(body.data.userId, owner.id)
 
     const url = `/api/recettes/${recetteId}`
-    for (const method of ['patch', 'delete']) {
+    for (const method of ['patch', 'delete'] as const) {
         await call(method, url, null, { name: 'x' }).expect(401)
         await call(method, url, other, { name: 'x' }).expect(403)
     }
@@ -109,7 +112,7 @@ test('comments are attributed to and editable by their author only', async () =>
     commentId = body.comment._id
     assert.equal(body.comment.username, other.username)
     assert.equal(body.comment.user, other.id)
-    for (const method of ['patch', 'delete']) {
+    for (const method of ['patch', 'delete'] as const) {
         await call(method, `/api/comments/${commentId}`, null, { text: 'x' }).expect(401)
         await call(method, `/api/comments/${commentId}`, owner, { text: 'x' }).expect(403)
     }
@@ -128,14 +131,14 @@ test('only admins can change ingredients', async () => {
 })
 
 test('uploads need ownership, accept only images and are served back', async () => {
-    const upload = (user, url, name, contentType) =>
+    const upload = (user: TestUser, url: string, name: string, contentType: string) =>
         as(user, request(app).put(url)).attach('file', PNG, { filename: name, contentType })
     const url = `/api/recettes/upload/${recetteId}`
     await request(app).put(url).expect(401)
     await upload(await signUp(), url, 'a.png', 'image/png').expect(403)
     await upload(owner, url, 'a.html', 'text/html').expect(400)
     await upload(owner, '/api/recettes/upload/..%2Fevil', 'a.png', 'image/png').expect(400)
-    assert.ok(!fs.existsSync(path.join(process.env.UPLOAD_DIR, '..', 'evil')))
+    assert.ok(!fs.existsSync(path.join(UPLOAD_DIR, '..', 'evil')))
 
     const { body } = await upload(owner, url, 'page.html', 'image/png').expect(200)
     assert.match(body.url, /\.png$/)
@@ -148,7 +151,7 @@ test('uploads need ownership, accept only images and are served back', async () 
 })
 
 test('image URLs cannot leave the upload folder', async () => {
-    const secret = path.join(process.env.UPLOAD_DIR, 'secret.txt')
+    const secret = path.join(UPLOAD_DIR, 'secret.txt')
     fs.writeFileSync(secret, 'secret')
     for (const url of ['..%2F/secret.txt', '%2E%2E/secret.txt', `${recetteId}/..%2Fsecret.txt`, `${recetteId}/.env`]) {
         for (const kind of ['recettes', 'users']) {

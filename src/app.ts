@@ -1,29 +1,36 @@
-const bodyParser = require('body-parser')
-const express = require('express')
+import cors from 'cors'
+import express, { RequestHandler } from 'express'
+import mongoose from 'mongoose'
+import * as errorHandler from './middleware/error-handler'
+import areaRouter from './routes/areas'
+import authRoute from './routes/auth'
+import categoryRouter from './routes/categories'
+import commentRouter from './routes/comments'
+import foodRouter from './routes/foods'
+import ingredientRouter from './routes/ingredients'
+import recetteRouter from './routes/recettes'
+import userRouter from './routes/users'
+import { specs, swaggerUi } from './swagger'
+
 const app = express()
-const mongoose = require('mongoose')
-const errorHandler = require('./middleware/error-handler')
-const cors = require('cors')
-const { specs, swaggerUi } = require('./swagger')
 
 // Number of reverse proxies in front of the server, needed for req.ip and rate limits. Render sets RENDER.
 app.set('trust proxy', Number(process.env.TRUST_PROXY || (process.env.RENDER ? 1 : 0)))
 app.disable('x-powered-by')
 
-app.use(bodyParser.urlencoded({ extended: true }))
-
-//add routes variables
-const userRouter = require('./routes/users').default
-const authRoute = require('./routes/auth').default
-const ingredientRouter = require('./routes/ingredients').default
-const recetteRouter = require('./routes/recettes').default
-const categoryRouter = require('./routes/categories').default
-const foodRouter = require('./routes/foods').default
-const commentRouter = require('./routes/comments').default
-const areaRouter = require('./routes/areas').default
+app.use(express.urlencoded({ extended: true }))
 
 app.use(cors())
 app.use(express.json())
+
+const healthCheck: RequestHandler = (_req, res) => {
+  res.status(200).json({
+    status: 'OK',
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime(),
+    database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+  })
+}
 
 /**
  * @swagger
@@ -40,15 +47,7 @@ app.use(express.json())
  *             schema:
  *               $ref: '#/components/schemas/HealthCheck'
  */
-app.get('/', (req, res) => {
-  const healthCheck = {
-    status: 'OK',
-    timestamp: new Date().toISOString(),
-    uptime: process.uptime(),
-    database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
-  };
-  res.status(200).json(healthCheck);
-});
+app.get('/', healthCheck)
 
 /**
  * @swagger
@@ -65,15 +64,7 @@ app.get('/', (req, res) => {
  *             schema:
  *               $ref: '#/components/schemas/HealthCheck'
  */
-app.get('/health', (req, res) => {
-  const healthCheck = {
-    status: 'OK',
-    timestamp: new Date().toISOString(),
-    uptime: process.uptime(),
-    database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
-  };
-  res.status(200).json(healthCheck);
-});
+app.get('/health', healthCheck)
 
 // Swagger API documentation
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs, {
@@ -102,4 +93,4 @@ app.use('/api/areas', areaRouter)
 app.use(errorHandler.notFound)
 app.use(errorHandler.errorHandler)
 
-module.exports = app
+export default app

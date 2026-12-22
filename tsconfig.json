@@ -3,15 +3,12 @@
     "target": "ES2022",
     "module": "CommonJS",
     "moduleResolution": "Node",
-    "rootDir": "src",
-    "outDir": "dist",
     "strict": true,
     "noUnusedLocals": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
     "types": ["node"],
-    // Lets JavaScript and TypeScript files coexist during the migration
-    "allowJs": true
+    "noEmit": true
   },
-  "include": ["src"]
+  "include": ["src", "test"]
 }
