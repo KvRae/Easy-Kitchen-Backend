@@ -1,10 +1,11 @@
 import { requiredEnv } from '../config'
 
-const MODEL = 'gemini-2.5-flash-lite'
+const MODEL = 'gemini-3.5-flash-lite'
 // The app gives up after 90 seconds
 const TIMEOUT_MS = 60_000
 
-export type GeminiProblem = 'busy' | 'blocked' | 'unavailable'
+// quota: the daily quota is used up. busy: too many requests this minute.
+export type GeminiProblem = 'quota' | 'busy' | 'blocked' | 'unavailable'
 
 export class GeminiError extends Error {
     constructor(readonly problem: GeminiProblem, message: string) {
@@ -23,6 +24,7 @@ interface GeminiRequest {
 interface GeminiAnswer {
     candidates?: { content?: { parts?: { text?: string }[] } }[]
     promptFeedback?: { blockReason?: string }
+    error?: { details?: { violations?: { quotaId?: string }[] }[] }
 }
 
 export const geminiConfigured = () => Boolean(process.env.GEMINI_API_KEY)
@@ -46,7 +48,11 @@ export async function generate({ parts, system, config }: GeminiRequest): Promis
     } catch (error) {
         throw new GeminiError('unavailable', error instanceof Error ? error.message : 'No answer')
     }
-    if (response.status === 429) throw new GeminiError('busy', 'Quota reached')
+    if (response.status === 429) {
+        const daily = answer.error?.details?.some((detail) =>
+            detail.violations?.some(({ quotaId }) => quotaId?.includes('PerDay')))
+        throw daily ? new GeminiError('quota', 'Daily quota reached') : new GeminiError('busy', 'Too many requests')
+    }
     if (!response.ok) throw new GeminiError('unavailable', `Gemini answered ${response.status}`)
 
     const text = (answer.candidates?.[0]?.content?.parts ?? []).map((part) => part.text ?? '').join('').trim()
