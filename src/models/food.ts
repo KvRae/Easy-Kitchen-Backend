@@ -1,6 +1,28 @@
 import { Document, IndexOptions, Schema, model } from 'mongoose'
 import { IngredientFields, ingredientFieldsSchema } from './ingredientFields'
 
+// Time, difficulty and calories. The values are estimates.
+export interface RecipeInfo {
+    prepMinutes?: number
+    cookMinutes?: number
+    totalMinutes?: number
+    difficulty?: 'Easy' | 'Medium' | 'Hard'
+    servings?: number
+    caloriesPerServing?: number
+}
+
+// Who to credit for recipes under licences that require it. The app must show this.
+export interface RecipeCredit {
+    source: string
+    license: string
+    licenseUrl?: string
+    changes?: string
+    photoAuthor?: string
+    photoLicense?: string
+    photoLicenseUrl?: string
+    photoPage?: string
+}
+
 // The recipe catalogue shown in the app, in TheMealDB format
 export interface FoodDocument extends Document, IngredientFields {
     strMeal: string
@@ -11,9 +33,32 @@ export interface FoodDocument extends Document, IngredientFields {
     // Empty when the recipe has no video
     strYoutube: string
     strSource: string
+    info?: RecipeInfo
+    credit?: RecipeCredit
 }
 
 export const VIDEO_INDEX = 'strYoutube_unique_when_set'
+
+// Separate schemas, so that recipes without these fields don't get empty ones
+const infoSchema = new Schema<RecipeInfo>({
+    prepMinutes: Number,
+    cookMinutes: Number,
+    totalMinutes: Number,
+    difficulty: { type: String, enum: ['Easy', 'Medium', 'Hard'] },
+    servings: Number,
+    caloriesPerServing: Number
+}, { _id: false })
+
+const creditSchema = new Schema<RecipeCredit>({
+    source: { type: String, required: true },
+    license: { type: String, required: true },
+    licenseUrl: String,
+    changes: String,
+    photoAuthor: String,
+    photoLicense: String,
+    photoLicenseUrl: String,
+    photoPage: String
+}, { _id: false })
 
 const foodSchema = new Schema<FoodDocument>({
     strMeal: { type: String, required: true, unique: true },
@@ -23,6 +68,8 @@ const foodSchema = new Schema<FoodDocument>({
     strInstructions: { type: String, required: true },
     strYoutube: { type: String, default: '' },
     strSource: { type: String, required: true },
+    info: infoSchema,
+    credit: creditSchema,
     ...ingredientFieldsSchema()
 }, { timestamps: true })
 
