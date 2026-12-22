@@ -4,19 +4,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-REST API for the Easy Kitchen Android app. Node (>= 18.19), Express 4, Mongoose 5, MongoDB, plain CommonJS JavaScript. `server.js` checks the environment, connects to MongoDB and listens; `app.js` builds the Express app.
+REST API for the Easy Kitchen Android app. Node (>= 18.19), Express 4, Mongoose 5, MongoDB, being migrated from JavaScript to TypeScript (CommonJS output). Source is in `src/`, compiled to `dist/`. `server.js` checks the environment, connects to MongoDB and listens; `app.js` builds the Express app.
 
 ## Commands
 
 ```bash
 npm install
-npm run dev      # nodemon, auto-reload
-npm start        # node server.js
+npm run dev      # tsx, auto-reload, runs src/ directly
+npm run build    # compile src/ to dist/ (also runs after npm install)
+npm run typecheck
+npm start        # runs dist/, so build first
 npm test         # all tests, against a temporary MongoDB with email stubbed
-node --test test/sessions.test.js   # one file
+node --import tsx --test test/sessions.test.js   # one file
 ```
 
-The first test run downloads a MongoDB binary. There is no linter. `npm run build` is broken (`build.js` does not exist). Swagger UI is at `/api-docs`.
+The first test run downloads a MongoDB binary. There is no linter. Swagger UI is at `/api-docs`.
 
 ## Configuration
 
@@ -47,8 +49,8 @@ Trust `.env.example` over `README.md`: the README lists variable names the code 
 - Routes must be registered before `errorHandler.notFound` in `app.js`.
 - Image URLs are hardcoded to `http://localhost:3000` in models and controllers, so they are wrong in production.
 - `services/service.js` and `middleware/multerConf.js` are unused and would fail if loaded (undefined constants, ES module syntax).
-- `package-lock.json` is gitignored, so installs are not reproducible. `uploads` is ignored too, but some files in it are tracked.
+- `uploads` is gitignored, but some files in it are tracked.
 
 ## Deployment
 
-`render.yaml` describes a Render web service; `swagger.js` gives production as `https://easykitchenbackend.onrender.com`. The `Dockerfile` uses Node 16, below the `engines` requirement, and exposes 9090 while the server defaults to 3000. The only GitHub workflow publishes the repo through Jekyll to GitHub Pages on push to `main`; it does not test or deploy the API.
+`render.yaml` describes a Render web service; `swagger.js` gives production as `https://easykitchenbackend.onrender.com`. Render runs `npm install` then `npm start`, so the `postinstall` script has to produce `dist/`. `ci.yml` type-checks, tests and boots the build; `jekyll-gh-pages.yml` publishes the repo to GitHub Pages on push to `main`.
