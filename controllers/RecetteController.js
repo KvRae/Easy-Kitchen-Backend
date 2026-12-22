@@ -2,13 +2,16 @@ const Recette = require("../models/recette");
 const mongoose = require('mongoose');
 const User = require("../models/user");
 const path = require('path');
-const fs = require('fs');
+const { sendImage } = require('../middleware/upload');
+
+// Recipe endpoints are public: never include contact details of the users who voted
+const PUBLIC_USER = 'username image';
 
 
 // get all recettes
 exports.getAll = async (req, res) => {
     try {
-        const recettes = await Recette.find().populate("comments").populate("usersLiked").populate("usersDisliked");
+        const recettes = await Recette.find().populate("comments").populate("usersLiked", PUBLIC_USER).populate("usersDisliked", PUBLIC_USER);
 
         if (!recettes || recettes.length === 0) {
             return res.status(404).json({ message: 'No recettes found' });
@@ -28,7 +31,7 @@ exports.getAll = async (req, res) => {
 // get all bio recettes
 exports.getAllBio = async (req, res) => {
     try {
-        const recettes = await Recette.find({ isBio: true }).populate("comments").populate("usersLiked").populate("usersDisliked");
+        const recettes = await Recette.find({ isBio: true }).populate("comments").populate("usersLiked", PUBLIC_USER).populate("usersDisliked", PUBLIC_USER);
 
         if (!recettes || recettes.length === 0) {
             return res.status(404).json({ message: 'No bio recettes found' });
@@ -55,7 +58,7 @@ exports.getRecettebyid = async (req, res) => {
             return res.status(400).json({ error: 'Invalid recette ID format' });
         }
 
-        const recette = await Recette.findOne({ _id: id }).populate("comments").populate("usersLiked").populate("usersDisliked");
+        const recette = await Recette.findOne({ _id: id }).populate("comments").populate("usersLiked", PUBLIC_USER).populate("usersDisliked", PUBLIC_USER);
 
         if (!recette) {
             return res.status(404).json({ error: 'Recette not found' });
@@ -137,19 +140,10 @@ exports.getRecettesByUser = async (req, res) => {
 exports.likeRecette = async (req, res) => {
     try {
         const { id } = req.params;
-        const { userId } = req.body;
-
-        // Validate inputs
-        if (!id || !userId) {
-            return res.status(400).json({ error: 'Recette ID and User ID are required' });
-        }
+        const userId = String(req.user._id);
 
         if (!mongoose.Types.ObjectId.isValid(id)) {
             return res.status(400).json({ error: 'Invalid recette ID format' });
-        }
-
-        if (!mongoose.Types.ObjectId.isValid(userId)) {
-            return res.status(400).json({ error: 'Invalid user ID format' });
         }
 
         const recetteObj = await Recette.findOne({ _id: id });
@@ -212,19 +206,10 @@ exports.likeRecette = async (req, res) => {
 exports.dislikeRecette = async (req, res) => {
     try {
         const { id } = req.params;
-        const { userId } = req.body;
-
-        // Validate inputs
-        if (!id || !userId) {
-            return res.status(400).json({ error: 'Recette ID and User ID are required' });
-        }
+        const userId = String(req.user._id);
 
         if (!mongoose.Types.ObjectId.isValid(id)) {
             return res.status(400).json({ error: 'Invalid recette ID format' });
-        }
-
-        if (!mongoose.Types.ObjectId.isValid(userId)) {
-            return res.status(400).json({ error: 'Invalid user ID format' });
         }
 
         const recetteObj = await Recette.findOne({ _id: id });
@@ -287,7 +272,7 @@ exports.dislikeRecette = async (req, res) => {
 exports.add = async (req, res) => {
     try {
         const {
-            name, description, image, isBio, duration, person, difficulty, userId,
+            name, description, image, isBio, duration, person, difficulty,
             strIngredient1, strIngredient2, strIngredient3, strIngredient4, strIngredient5,
             strIngredient6, strIngredient7, strIngredient8, strIngredient9, strIngredient10,
             strIngredient11, strIngredient12, strIngredient13, strIngredient14, strIngredient15,
@@ -298,10 +283,12 @@ exports.add = async (req, res) => {
             strMeasure16, strMeasure17, strMeasure18, strMeasure19, strMeasure20
         } = req.body;
 
+        const userId = String(req.user._id);
+
         // Validate required fields
-        if (!name || !description || !userId || !difficulty) {
+        if (!name || !description || !difficulty) {
             return res.status(400).json({
-                error: 'Required fields missing: name, description, userId, difficulty'
+                error: 'Required fields missing: name, description, difficulty'
             });
         }
 
@@ -310,16 +297,6 @@ exports.add = async (req, res) => {
             return res.status(400).json({
                 error: 'Difficulty must be one of: Facile, Moyenne, Difficile'
             });
-        }
-
-        // Validate user exists
-        if (!mongoose.Types.ObjectId.isValid(userId)) {
-            return res.status(400).json({ error: 'Invalid user ID format' });
-        }
-
-        const userExists = await User.findById(userId);
-        if (!userExists) {
-            return res.status(404).json({ error: 'User not found' });
         }
 
         // Create new recette
@@ -332,6 +309,7 @@ exports.add = async (req, res) => {
             person: person || 1,
             difficulty,
             userId,
+            username: req.user.username,
             strIngredient1, strIngredient2, strIngredient3, strIngredient4, strIngredient5,
             strIngredient6, strIngredient7, strIngredient8, strIngredient9, strIngredient10,
             strIngredient11, strIngredient12, strIngredient13, strIngredient14, strIngredient15,
@@ -532,40 +510,4 @@ exports.uploadImage = async (req, res) => {
 }
 
 // get image
-exports.getImage = async (req, res) => {
-    try {
-        const { recetteId, imageName } = req.params;
-
-        // Validate inputs
-        if (!recetteId || !imageName) {
-            return res.status(400).json({ error: 'Recette ID and image name are required' });
-        }
-
-        // Security: Prevent directory traversal attacks
-        if (imageName.includes('..') || imageName.includes('/')) {
-            return res.status(400).json({ error: 'Invalid image name' });
-        }
-
-        // Use environment variable for upload directory or configure it
-        const uploadDir = process.env.UPLOAD_DIR || './uploads';
-        const filePath = path.join(uploadDir, recetteId, imageName);
-
-        // Check if file exists
-        if (!fs.existsSync(filePath)) {
-            return res.status(404).json({ error: 'Image not found' });
-        }
-
-        return res.sendFile(filePath);
-    } catch (error) {
-        console.error('Error fetching image:', error);
-        res.status(500).json({ error: 'An error occurred while fetching the image' });
-    }
-}
-
-
-
-
-
-
-
-
+exports.getImage = (req, res) => sendImage(res, req.params.recetteId, req.params.imageName);

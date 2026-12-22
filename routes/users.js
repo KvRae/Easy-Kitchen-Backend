@@ -1,6 +1,7 @@
 var express = require('express')
 var router = express.Router()
-const multer = require('multer');
+const { requireAuth, requireSelf } = require('../middleware/auth');
+const { imageUpload } = require('../middleware/upload');
 
 const UserCtrl = require('../controllers/UserController');
 
@@ -11,35 +12,6 @@ const UserCtrl = require('../controllers/UserController');
  *   description: User management endpoints
  */
 
-/* multer Configuration */
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-  
-      const userId = req.params.userId;
-      const uploadDir = `./uploads/${userId}`;
-      fs.mkdirSync(uploadDir, { recursive: true });
-      cb(null, uploadDir);
-    },
-    filename: function (req, file, cb) {
-      cb(null, Date.now() + "--" + file.originalname);
-    },
-  });
-  
-  const fileFilter = (req, file, cb) => {
-
-    if (file.mimetype === "image/jpeg" || file.mimetype === "image/png") {
-      cb(null, true);
-    } else {
-      cb({ message: "Unsupported File Format" }, false);
-    }
-  };
-  
-  const upload = multer({
-    storage: storage,
-    limits: { fileSize: 1024 * 1024 },
-    fileFilter: fileFilter,
-  });
-  /* multer configuration end */
 
 /**
  * @swagger
@@ -71,7 +43,7 @@ const storage = multer.diskStorage({
  *       400:
  *         description: Bad request
  */
-router.put('/upload/:userId',upload.single('file'), UserCtrl.uploadImage);
+router.put('/upload/:userId', requireAuth, requireSelf('userId'), imageUpload('userId'), UserCtrl.uploadImage);
 
 /**
  * @swagger
@@ -122,7 +94,7 @@ router.get('/image/:userId/:imageName',UserCtrl.getImage)
  *       404:
  *         description: User not found
  */
-router.get('/:id', UserCtrl.getUserbyid);
+router.get('/:id', requireAuth, requireSelf('id'), UserCtrl.getUserbyid);
 
 /**
  * @swagger
@@ -157,7 +129,7 @@ router.get('/:id', UserCtrl.getUserbyid);
  *       404:
  *         description: User not found
  */
-router.patch('/:id', UserCtrl.updateUser);
+router.patch('/:id', requireAuth, requireSelf('id'), UserCtrl.updateUser);
 
 /**
  * @swagger
@@ -179,7 +151,7 @@ router.patch('/:id', UserCtrl.updateUser);
  *       404:
  *         description: User not found
  */
-router.delete('/:id', UserCtrl.deleteUser);
+router.delete('/:id', requireAuth, requireSelf('id'), UserCtrl.deleteUser);
 
 /**
  * @swagger
@@ -217,6 +189,6 @@ router.delete('/:id', UserCtrl.deleteUser);
  *       401:
  *         description: Invalid old password
  */
-router.put('/:id', UserCtrl.changePassword);
+router.put('/:id', requireAuth, requireSelf('id'), UserCtrl.changePassword);
 
 module.exports = router;

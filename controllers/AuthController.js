@@ -1,17 +1,24 @@
 const User = require('../models/user')
 const bcrypt = require('bcryptjs')
-const jwt = require('jsonwebtoken')
 const nodemailer = require("nodemailer");
 const { OAuth2Client } = require('google-auth-library');
+const tokens = require('../services/tokens')
+const passwordReset = require('../services/passwordReset')
 const CLIENT_ID = process.env.CLIENT_ID;
 const client = new OAuth2Client(CLIENT_ID);
+
+const isText = (value) => typeof value === 'string' && value.trim() !== ''
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
+
+// Compared against when the account does not exist, so both cases take the same time
+const DUMMY_HASH = bcrypt.hashSync(tokens.randomToken(), 10)
 
 
 const register = async (req, res) => {
     const { username, email, password, phone } = req.body;
 
     // Validate required fields
-    if (!username || !email || !password) {
+    if (!isText(username) || !isText(email) || !password) {
         return res.status(400).json({ error: 'All fields are required (username, email, password)' });
     }
 
@@ -75,6 +82,9 @@ const register = async (req, res) => {
             }
         });
     } catch (err) {
+        if (err.code === 11000) {
+            return res.status(400).json({ error: 'User already exists with this username or email' });
+        }
         console.error('Error in register:', err);
         res.status(500).json({ error: 'An error occurred while creating the user' });
     }
@@ -87,48 +97,26 @@ const login = async (req, res) => {
     const { username, email, password } = req.body;
 
     // Validate that at least one login field is provided
-    if (!password) {
+    // Only strings are accepted: an object would reach MongoDB as a query operator
+    if (!isText(password)) {
         return res.status(400).json({ error: 'Password is required' });
     }
 
-    if (!username && !email) {
+    if (!isText(username) && !isText(email)) {
         return res.status(400).json({ error: 'Username or email is required' });
     }
 
     try {
         // Build login field - prefer email if provided
-        const loginField = email ? { email } : { username };
+        const loginField = isText(email) ? { email } : { username };
 
-        const user = await User.findOne(loginField);
-        if (!user) {
+        const user = await User.findOne(loginField).select('+password');
+        const valid = await bcrypt.compare(password, user ? user.password : DUMMY_HASH);
+        if (!user || !valid) {
             return res.status(401).json({ error: 'Incorrect username or email, or password' });
         }
 
-        // Compare the password with the stored hash
-        const valid = await bcrypt.compare(password, user.password);
-        if (!valid) {
-            return res.status(401).json({ error: 'Incorrect username or email, or password' });
-        }
-
-        // Ensure JWT_SECRET is configured
-        if (!process.env.JWT_SECRET) {
-            console.error('JWT_SECRET is not configured');
-            return res.status(500).json({ error: 'Server configuration error' });
-        }
-
-        const token = jwt.sign(
-            {
-                userId: user._id,
-                username: user.username,
-                email: user.email,
-                phone: user.phone,
-                image: user.image,
-                recettes: user.recettes,
-                comments: user.comments
-            },
-            process.env.JWT_SECRET,
-            { expiresIn: '24h' }
-        );
+        const session = await tokens.createSession(user);
 
         return res.status(200).json({
             message: 'Login successful',
@@ -139,7 +127,7 @@ const login = async (req, res) => {
                 phone: user.phone,
                 image: user.image
             },
-            token: token
+            ...session
         });
     } catch (error) {
         console.error('Error in login:', error);
@@ -148,27 +136,53 @@ const login = async (req, res) => {
 };
 
 
-const logout = (req, res) => {
-    return res.status(200).json({ message: 'User logged out successfully' });
+const refresh = async (req, res) => {
+    try {
+        const session = await tokens.rotateSession(req.body.refreshToken);
+        if (!session) {
+            return res.status(401).json({ error: 'Session expired. Please sign in again.' });
+        }
+        return res.status(200).json({ message: 'Token refreshed', ...session });
+    } catch (error) {
+        console.error('Error refreshing token:', error);
+        return res.status(500).json({ error: 'Internal server error' });
+    }
+};
+
+const logout = async (req, res) => {
+    try {
+        await tokens.endSession(req.body.refreshToken);
+        return res.status(200).json({ message: 'User logged out successfully' });
+    } catch (error) {
+        console.error('Error in logout:', error);
+        return res.status(500).json({ error: 'Internal server error' });
+    }
 }
 
 const loginWithGoogle = async (req, res) => {
     const { idToken } = req.body;
 
     // Validate input
-    if (!idToken) {
+    if (!isText(idToken)) {
         return res.status(400).json({ error: 'idToken is required' });
+    }
+
+    // Without an audience the library would accept a token issued to any other app
+    if (!CLIENT_ID) {
+        console.error('CLIENT_ID is not configured');
+        return res.status(500).json({ error: 'Server configuration error' });
     }
 
     try {
         // Verify the token with Google
-        const ticket = await client.verifyIdToken({
-            idToken: idToken,
-            audience: CLIENT_ID,
-        });
-
-        const payload = ticket.getPayload();
-        if (!payload) {
+        let payload;
+        try {
+            const ticket = await client.verifyIdToken({ idToken, audience: CLIENT_ID });
+            payload = ticket.getPayload();
+        } catch (error) {
+            console.error('Google idToken rejected:', error.message);
+        }
+        if (!payload || !payload.email || !payload.email_verified) {
             return res.status(401).json({ error: 'Invalid or expired token' });
         }
 
@@ -178,37 +192,20 @@ const loginWithGoogle = async (req, res) => {
         let user = await User.findOne({ email });
 
         if (!user) {
-            // Create new user from Google auth
+            // Create new user from Google auth. Display names are not unique, usernames are.
+            const baseName = name || email.split('@')[0];
+            const nameTaken = await User.exists({ username: baseName });
             user = new User({
-                username: name || email.split('@')[0],
+                username: nameTaken ? `${baseName}-${tokens.randomToken().slice(0, 6)}` : baseName,
                 email: email,
-                password: 'google-auth-' + idToken.substring(0, 20), // Set a placeholder password
+                password: await bcrypt.hash(tokens.randomToken(), 10), // Unknown to anyone; can be set through a reset
                 image: picture || 'http://localhost:3000/api/users/image/avatar/avatar.jpg'
             });
             await user.save();
-            console.log('New user created via Google auth:', email);
+            console.log('New user created via Google auth:', user.id);
         }
 
-        // Ensure JWT_SECRET is configured
-        if (!process.env.JWT_SECRET) {
-            console.error('JWT_SECRET is not configured');
-            return res.status(500).json({ error: 'Server configuration error' });
-        }
-
-        // Generate JWT token
-        const token = jwt.sign(
-            {
-                userId: user._id,
-                username: user.username,
-                email: user.email,
-                phone: user.phone,
-                image: user.image,
-                recettes: user.recettes,
-                comments: user.comments
-            },
-            process.env.JWT_SECRET,
-            { expiresIn: '24h' }
-        );
+        const session = await tokens.createSession(user);
 
         return res.status(200).json({
             message: 'Google authentication successful',
@@ -219,7 +216,7 @@ const loginWithGoogle = async (req, res) => {
                 image: user.image,
                 phone: user.phone
             },
-            token: token
+            ...session
         });
     } catch (error) {
         console.error('Error verifying Google idToken:', error);
@@ -231,7 +228,7 @@ const forgotPassword = async (req, res) => {
     const { email } = req.body;
 
     // Validate email input
-    if (!email) {
+    if (!isText(email)) {
         return res.status(400).json({ error: 'Email is required' });
     }
 
@@ -249,13 +246,15 @@ const forgotPassword = async (req, res) => {
         }
 
         // Generate reset code
-        const randomNumber = Math.floor(100000 + Math.random() * 900000);
-        const token = generateResetToken(randomNumber);
+        const reset = await passwordReset.createReset(user);
+        if (!reset) {
+            return res.status(429).json({ error: 'Too many reset requests. Please try again later.' });
+        }
 
         // Send reset code via email
         const success = await sendEmail({
             from: process.env.GMAIL_USER,
-            to: email,
+            to: { name: '', address: user.email },
             subject: "Easy Kitchen - Password Reset Code",
             html:
                 `<!DOCTYPE html>
@@ -278,7 +277,7 @@ const forgotPassword = async (req, res) => {
                         <table border="0" cellpadding="0" cellspacing="0" width="100%">
                           <tr>
                             <td style="font-family: 'Open Sans', sans-serif; font-size: 16px; text-align: center; padding: 10px 25px;">
-                              <span>Hello, ${user.username}</span>
+                              <span>Hello, ${escapeHtml(user.username)}</span>
                             </td>
                           </tr>
                           <tr>
@@ -288,7 +287,7 @@ const forgotPassword = async (req, res) => {
                           </tr>
                           <tr>
                             <td bgcolor="#20c997" style="font-family: 'Open Sans', sans-serif; font-size: 24px; font-weight: bold; text-align: center; padding: 10px 25px;">
-                              ${randomNumber}
+                              ${reset.code}
                             </td>
                           </tr>
                           <tr>
@@ -311,13 +310,14 @@ const forgotPassword = async (req, res) => {
         });
 
         if (success) {
-            console.log('Reset code sent to user:', email);
+            console.log('Reset code sent to user:', user.id);
             return res.status(200).json({
                 message: 'Password reset code has been sent to your email',
                 email: email,
-                token: token
+                token: reset.requestToken
             });
         } else {
+            await passwordReset.cancelReset(reset.id);
             return res.status(500).json({
                 error: 'Failed to send reset code. Please try again later.'
             });
@@ -333,106 +333,70 @@ const forgotPassword = async (req, res) => {
 const verifyResetCode = async (req, res) => {
     const { resetCode, token } = req.body;
 
-    // Validate required inputs
-    if (!resetCode || !token) {
+    if (!resetCode || !isText(token)) {
         return res.status(400).json({ error: 'Reset code and token are required' });
     }
 
-    // Validate JWT_SECRET is configured
-    if (!process.env.JWT_SECRET) {
-        console.error('JWT_SECRET is not configured');
-        return res.status(500).json({ error: 'Server configuration error' });
-    }
-
     try {
-        // Verify token and extract reset code
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-        // Convert both to string for safe comparison
-        if (String(decoded.resetCode) === String(resetCode)) {
+        const result = await passwordReset.verifyCode(token, String(resetCode).trim());
+        if (result.status === 'verified') {
             return res.status(200).json({
                 message: 'Reset code verified successfully',
-                verified: true
-            });
-        } else {
-            return res.status(403).json({
-                error: 'Invalid reset code',
-                verified: false
+                verified: true,
+                resetToken: result.resetToken
             });
         }
+        if (result.status === 'wrong_code') {
+            return res.status(403).json({ error: 'Invalid reset code', verified: false });
+        }
+        return res.status(401).json({ error: 'Invalid or expired token', verified: false });
     } catch (error) {
-        console.error('Error verifying reset code:', error.message);
-        return res.status(401).json({
-            error: 'Invalid or expired token',
-            verified: false
-        });
+        console.error('Error verifying reset code:', error);
+        return res.status(500).json({ error: 'An error occurred while verifying the code' });
     }
 }
 
-const resetPassword = async (req, res) => {
-    const { email, password } = req.body;
+// App versions that predate resetToken send only the email and the new password. They keep working
+// for a few minutes after the code was verified. Set ALLOW_LEGACY_RESET=false to require the token.
+const legacyResetAllowed = () => process.env.ALLOW_LEGACY_RESET !== 'false';
 
-    // Validate required fields
-    if (!email || !password) {
+const resetPassword = async (req, res) => {
+    const { email, password, resetToken } = req.body;
+
+    if (!isText(resetToken) && !isText(email)) {
         return res.status(400).json({ error: 'Email and password are required' });
     }
 
-    // Validate email format
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-        return res.status(400).json({ error: 'Invalid email format' });
-    }
-
-    // Validate password strength
     if (typeof password !== 'string' || password.trim().length < 6) {
         return res.status(400).json({ error: 'Password must be at least 6 characters long' });
     }
 
     try {
-        // Check if user exists
-        const user = await User.findOne({ email });
+        let userId = null;
+        if (isText(resetToken)) {
+            userId = await passwordReset.consumeByToken(resetToken);
+        } else if (legacyResetAllowed()) {
+            const owner = await User.findOne({ email });
+            if (owner) userId = await passwordReset.consumeByUser(owner._id);
+        }
+        if (!userId) {
+            return res.status(403).json({ error: 'Please verify a reset code before setting a new password' });
+        }
+
+        const user = await tokens.replacePassword(userId, await bcrypt.hash(password, 10));
         if (!user) {
             return res.status(404).json({ error: 'User not found' });
         }
 
-        // Hash the new password
-        const hashedPassword = await bcrypt.hash(password, 10);
-
-        // Update password
-        await User.findOneAndUpdate(
-            { email },
-            {
-                $set: {
-                    password: hashedPassword,
-                },
-            },
-            { new: true }
-        );
-
-        console.log('Password reset successful for user:', email);
+        console.log('Password reset successful for user:', user.id);
         return res.status(200).json({
             message: 'Password reset successful',
-            email: email
+            email: user.email
         });
     } catch (error) {
         console.error('Error resetting password:', error);
         return res.status(500).json({ error: 'An error occurred while resetting password' });
     }
-}
-
-function generateResetToken(resetCode) {
-    // Ensure JWT_SECRET is configured
-    if (!process.env.JWT_SECRET) {
-        throw new Error('JWT_SECRET is not configured');
-    }
-
-    return jwt.sign(
-        { resetCode },
-        process.env.JWT_SECRET,
-        {
-            expiresIn: "240h", // 1 hour - more secure than 100000000ms
-        }
-    );
 }
 
 async function sendEmail(mailOptions) {
@@ -446,16 +410,14 @@ async function sendEmail(mailOptions) {
             host: 'smtp.gmail.com',
             port: 587,
             secure: false,
+            requireTLS: true,
             auth: {
                 user: process.env.GMAIL_USER,
                 pass: process.env.GMAIL_PASSWORD,
             },
             connectionTimeout: 10000,
             greetingTimeout: 10000,
-            socketTimeout: 10000,
-            tls: {
-                rejectUnauthorized: false
-            }
+            socketTimeout: 10000
         });
 
         const info = await transporter.sendMail(mailOptions);
@@ -469,4 +431,4 @@ async function sendEmail(mailOptions) {
 }
 
 
-module.exports = { register,login,logout,loginWithGoogle,forgotPassword,verifyResetCode,resetPassword }
+module.exports = { register,login,refresh,logout,loginWithGoogle,forgotPassword,verifyResetCode,resetPassword }

@@ -243,7 +243,7 @@ const options = {
       },
     ],
   },
-  apis: ['./routes/*.js', './server.js'], // Path to the API routes
+  apis: ['./routes/*.js', './app.js'], // Path to the API routes
 };
 
 const specs = swaggerJsdoc(options);

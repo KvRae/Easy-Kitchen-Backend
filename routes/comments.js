@@ -1,6 +1,8 @@
 var express = require('express');
 var router = express.Router();
 
+const Comment = require('../models/comment');
+const { requireAuth, requireOwner } = require('../middleware/auth');
 const commentCtrl = require('../controllers/CommentController');
 
 /**
@@ -75,7 +77,7 @@ router.get('/', commentCtrl.getAll);
  *       401:
  *         description: Unauthorized
  */
-router.post('/', commentCtrl.add);
+router.post('/', requireAuth, commentCtrl.add);
 
 /**
  * @swagger
@@ -109,7 +111,7 @@ router.post('/', commentCtrl.add);
  *       401:
  *         description: Unauthorized
  */
-router.patch('/:id', commentCtrl.edit);
+router.patch('/:id', requireAuth, requireOwner(Comment, 'user', 'id'), commentCtrl.edit);
 
 /**
  * @swagger
@@ -134,6 +136,6 @@ router.patch('/:id', commentCtrl.edit);
  *       401:
  *         description: Unauthorized
  */
-router.delete('/:id', commentCtrl.delete);
+router.delete('/:id', requireAuth, requireOwner(Comment, 'user', 'id'), commentCtrl.delete);
 
 module.exports = router;
