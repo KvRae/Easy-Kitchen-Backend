@@ -22,7 +22,7 @@ require('nodemailer').createTransport = () => ({
 const mongoose = require('mongoose')
 const request = require('supertest')
 const { MongoMemoryServer } = require('mongodb-memory-server-core')
-const app = require('../app')
+const app = require('../src/app')
 
 let server
 

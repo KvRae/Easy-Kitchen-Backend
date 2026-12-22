@@ -1,3 +1,4 @@
+const path = require('path');
 const swaggerJsdoc = require('swagger-jsdoc');
 const swaggerUi = require('swagger-ui-express');
 
@@ -243,7 +244,8 @@ const options = {
       },
     ],
   },
-  apis: ['./routes/*.js', './app.js'], // Path to the API routes
+  // Resolved from this file so it works both from src (tsx) and from the compiled dist
+  apis: ['routes/*.{js,ts}', 'app.{js,ts}'].map((file) => path.join(__dirname, file)),
 };
 
 const specs = swaggerJsdoc(options);
