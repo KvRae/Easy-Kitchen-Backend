@@ -1,30 +1,31 @@
-const fs = require('fs')
-const os = require('os')
-const path = require('path')
+import { UPLOAD_DIR } from './env'
+import fs from 'fs'
+import { MongoMemoryServer } from 'mongodb-memory-server-core'
+import mongoose from 'mongoose'
+import nodemailer from 'nodemailer'
+import request, { Test } from 'supertest'
+import app from '../src/app'
 
-process.env.JWT_SECRET = 'test-secret-test-secret-test-secret-123'
-process.env.GMAIL_USER = 'sender@example.com'
-process.env.GMAIL_PASSWORD = 'unused'
-process.env.CLIENT_ID = 'test-client-id'
-process.env.UPLOAD_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'easy-kitchen-uploads-'))
+export interface TestUser {
+    id: string
+    username: string
+    email: string
+    token: string
+    refreshToken: string
+}
 
 // Capture emails instead of sending them
-const mails = []
+const mails: { html: string }[] = []
 const mailer = { fail: false }
-require('nodemailer').createTransport = () => ({
-    sendMail: async (mail) => {
+nodemailer.createTransport = (() => ({
+    sendMail: async (mail: { html: string }) => {
         if (mailer.fail) throw new Error('SMTP down')
         mails.push(mail)
         return { response: 'ok' }
     }
-})
+})) as unknown as typeof nodemailer.createTransport
 
-const mongoose = require('mongoose')
-const request = require('supertest')
-const { MongoMemoryServer } = require('mongodb-memory-server-core')
-const app = require('../src/app')
-
-let server
+let server: MongoMemoryServer
 
 async function start() {
     server = await MongoMemoryServer.create({ binary: { version: '6.0.19' } })
@@ -37,14 +38,14 @@ async function start() {
 async function stop() {
     await mongoose.disconnect()
     await server.stop()
-    fs.rmSync(process.env.UPLOAD_DIR, { recursive: true, force: true })
+    fs.rmSync(UPLOAD_DIR, { recursive: true, force: true })
 }
 
 let counter = 0
 const PASSWORD = 'first-password'
 
 // Registers and signs in a new user
-async function signUp() {
+async function signUp(): Promise<TestUser> {
     const username = `user${++counter}`
     const email = `${username}@example.com`
     await request(app).post('/api/register').send({ username, email, password: PASSWORD }).expect(201)
@@ -52,8 +53,8 @@ async function signUp() {
     return { id: body.user.id, username, email, token: body.token, refreshToken: body.refreshToken }
 }
 
-const as = (user, test) => test.set('Authorization', `Bearer ${user.token}`)
-const login = (email, password) => request(app).post('/api/login').send({ email, password })
-const lastCode = () => /\b\d{6}\b(?=\s*<\/td>)/.exec(mails[mails.length - 1].html)[0]
+const as = (user: TestUser, test: Test) => test.set('Authorization', `Bearer ${user.token}`)
+const login = (email: unknown, password: unknown) => request(app).post('/api/login').send({ email, password })
+const lastCode = () => /\b\d{6}\b(?=\s*<\/td>)/.exec(mails[mails.length - 1].html)![0]
 
-module.exports = { app, request, start, stop, signUp, as, login, lastCode, mails, mailer, PASSWORD }
+export { app, request, start, stop, signUp, as, login, lastCode, mails, mailer, PASSWORD }

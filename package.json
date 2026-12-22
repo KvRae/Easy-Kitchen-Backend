@@ -8,13 +8,13 @@
         "npm": ">=9.0.0"
     },
     "scripts": {
-        "dev": "tsx watch src/server.js",
-        "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc",
+        "dev": "tsx watch src/server.ts",
+        "build": "node -e \"fs.rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
         "postinstall": "npm run build",
         "start": "node dist/server.js",
-        "typecheck": "tsc --noEmit",
+        "typecheck": "tsc",
         "pretest": "node -e \"require('mongodb-memory-server-core').MongoBinary.getPath({version:'6.0.19'})\"",
-        "test": "node --import tsx --test test/*.test.js"
+        "test": "node --import tsx --test test/*.test.ts"
     },
     "author": "Karam Yassine",
     "license": "ISC",
@@ -40,6 +40,7 @@
         "@types/multer": "^1.4.13",
         "@types/node": "^18.19.130",
         "@types/nodemailer": "^6.4.24",
+        "@types/supertest": "^7.2.1",
         "@types/swagger-jsdoc": "^6.0.4",
         "@types/swagger-ui-express": "^4.1.8",
         "mongodb-memory-server-core": "^10.4.3",

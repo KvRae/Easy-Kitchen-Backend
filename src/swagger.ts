@@ -1,8 +1,8 @@
-const path = require('path');
-const swaggerJsdoc = require('swagger-jsdoc');
-const swaggerUi = require('swagger-ui-express');
+import path from 'path';
+import swaggerJsdoc, { Options } from 'swagger-jsdoc';
+import swaggerUi from 'swagger-ui-express';
 
-const options = {
+const options: Options = {
   definition: {
     openapi: '3.0.0',
     info: {
@@ -248,6 +248,6 @@ const options = {
   apis: ['routes/*.{js,ts}', 'app.{js,ts}'].map((file) => path.join(__dirname, file)),
 };
 
-const specs = swaggerJsdoc(options);
+const specs: object = swaggerJsdoc(options);
 
-module.exports = { specs, swaggerUi };
+export { specs, swaggerUi };

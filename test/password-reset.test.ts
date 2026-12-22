@@ -1,17 +1,17 @@
-const { test, before, after } = require('node:test')
-const assert = require('node:assert')
-const { app, request, start, stop, signUp, as, login, lastCode, mails, mailer, PASSWORD } = require('./helpers')
-const { PasswordReset } = require('../src/models/passwordReset')
+import { test, before, after } from 'node:test'
+import assert from 'node:assert'
+import { TestUser, app, request, start, stop, signUp, as, login, lastCode, mails, mailer, PASSWORD } from './helpers'
+import { PasswordReset } from '../src/models/passwordReset'
 
 before(start)
 after(stop)
 
-const post = (path, body) => request(app).post(`/api/${path}`).send(body)
-const forgot = async (user) => {
+const post = (path: string, body: object) => request(app).post(`/api/${path}`).send(body)
+const forgot = async (user: TestUser) => {
     const { body } = await post('forgot', { email: user.email }).expect(200)
     return { token: body.token, code: lastCode() }
 }
-const wrong = (code) => (code === '111111' ? '222222' : '111111')
+const wrong = (code: string) => (code === '111111' ? '222222' : '111111')
 const NEW = 'brand-new-password'
 
 test('installed app versions can still reset: forgot, verify, reset with email and password', async () => {
@@ -63,7 +63,7 @@ test('the email-only reset can be switched off', async () => {
 
 test('the token returned by forgot does not reveal the code', async () => {
     const { token, code } = await forgot(await signUp())
-    const decoded = token.split('.').map((part) => Buffer.from(part, 'base64').toString()).join()
+    const decoded = token.split('.').map((part: string) => Buffer.from(part, 'base64').toString()).join()
     assert.ok(!token.includes(code) && !decoded.includes(code))
     assert.ok(!JSON.stringify(await PasswordReset.find().lean()).includes(code))
 })

@@ -1,16 +1,16 @@
-const { test, before, after } = require('node:test')
-const assert = require('node:assert')
-const jwt = require('jsonwebtoken')
-const { OAuth2Client } = require('google-auth-library')
-const { app, request, start, stop, signUp, as, login, PASSWORD } = require('./helpers')
-const { Session } = require('../src/models/session')
-const { User } = require('../src/models/user')
+import { test, before, after } from 'node:test'
+import assert from 'node:assert'
+import jwt from 'jsonwebtoken'
+import { OAuth2Client } from 'google-auth-library'
+import { TestUser, app, request, start, stop, signUp, as, login, PASSWORD } from './helpers'
+import { Session } from '../src/models/session'
+import { User } from '../src/models/user'
 
 before(start)
 after(stop)
 
-const refresh = (refreshToken) => request(app).post('/api/refresh').send({ refreshToken })
-const profile = (user) => as(user, request(app).get(`/api/users/${user.id}`))
+const refresh = (refreshToken: unknown) => request(app).post('/api/refresh').send({ refreshToken })
+const profile = (user: TestUser) => as(user, request(app).get(`/api/users/${user.id}`))
 
 test('login returns the fields the Android app reads', async () => {
     const user = await signUp()
@@ -69,7 +69,7 @@ test('expired sessions cannot be refreshed', async () => {
 test('forged, expired, unsigned and old-format access tokens are rejected', async () => {
     const user = await signUp()
     const options = { subject: user.id, issuer: 'easy-kitchen', audience: 'easy-kitchen-api' }
-    const secret = process.env.JWT_SECRET
+    const secret = process.env.JWT_SECRET!
     const bad = [
         jwt.sign({ ver: 0 }, 'another-secret', options),
         jwt.sign({ ver: 0 }, secret, { ...options, expiresIn: -1 }),
@@ -84,7 +84,7 @@ test('forged, expired, unsigned and old-format access tokens are rejected', asyn
 
 test('changing the password signs out other devices and keeps this one', async () => {
     const user = await signUp()
-    const change = (oldPassword) => as(user, request(app).put(`/api/users/${user.id}`))
+    const change = (oldPassword: string) => as(user, request(app).put(`/api/users/${user.id}`))
         .send({ oldPassword, newPassword: 'second-password' })
     await change('wrong').expect(401)
     const { body } = await change(PASSWORD).expect(200)
@@ -108,8 +108,8 @@ test('deleting an account invalidates its tokens', async () => {
 test('Google sign-in requires a verified token and handles taken usernames', async (t) => {
     const existing = await signUp()
     const google = () => request(app).post('/api/auth/google').send({ idToken: 'token' })
-    let payload = null
-    t.mock.method(OAuth2Client.prototype, 'verifyIdToken', async ({ audience }) => {
+    let payload: object | null = null
+    t.mock.method(OAuth2Client.prototype, 'verifyIdToken', async ({ audience }: { audience: string }) => {
         assert.equal(audience, 'test-client-id')
         if (!payload) throw new Error('bad token')
         return { getPayload: () => payload }
@@ -121,7 +121,7 @@ test('Google sign-in requires a verified token and handles taken usernames', asy
     const { body } = await google().expect(200)
     assert.ok(body.token && body.refreshToken)
     const stored = await User.findOne({ email: 'g@example.com' }).select('+password')
-    assert.match(stored.password, /^\$2/)
+    assert.match(stored!.password!, /^\$2/)
     await google().expect(200)
 })
 
