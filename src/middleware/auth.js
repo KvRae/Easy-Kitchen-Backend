@@ -1,5 +1,5 @@
 const mongoose = require('mongoose')
-const User = require('../models/user')
+const { User } = require('../models/user')
 const { verifyAccessToken } = require('../services/tokens')
 
 const unauthorized = (res) =>

@@ -1,4 +1,4 @@
-const Category = require('../models/category');
+const { Category } = require('../models/category');
 
 // get all categories
 exports.getAll = async (req, res) => {

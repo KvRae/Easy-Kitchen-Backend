@@ -1,5 +1,5 @@
 const crypto = require('crypto')
-const PasswordReset = require('../models/passwordReset')
+const { PasswordReset } = require('../models/passwordReset')
 const { randomToken, sha256, safeEqual } = require('./tokens')
 
 const CODE_TTL_MS = 15 * 60 * 1000

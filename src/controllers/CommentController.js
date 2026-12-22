@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
-const comment = require("../models/comment");
-const recette = require("../models/recette");
-const user = require("../models/user");
+const { Comment: comment } = require("../models/comment");
+const { Recette: recette } = require("../models/recette");
+const { User: user } = require("../models/user");
 
 
 // get all comments

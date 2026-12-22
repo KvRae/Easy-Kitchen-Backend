@@ -1,6 +1,6 @@
 var express = require('express');
 var router = express.Router();
-const Recette = require('../models/recette');
+const { Recette } = require('../models/recette');
 const { requireAuth, requireOwner } = require('../middleware/auth');
 const { imageUpload } = require('../middleware/upload');
 const RecetteCtrl = require('../controllers/RecetteController');

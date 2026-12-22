@@ -1,4 +1,4 @@
-const food = require('../models/food');
+const { Food: food } = require('../models/food');
 
 // get all foods
 exports.getAll = async (req, res) => {

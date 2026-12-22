@@ -1,6 +1,6 @@
-const Recette = require("../models/recette");
+const { Recette } = require("../models/recette");
 const mongoose = require('mongoose');
-const User = require("../models/user");
+const { User } = require("../models/user");
 const path = require('path');
 const { sendImage } = require('../middleware/upload');
 

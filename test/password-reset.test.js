@@ -1,7 +1,7 @@
 const { test, before, after } = require('node:test')
 const assert = require('node:assert')
 const { app, request, start, stop, signUp, as, login, lastCode, mails, mailer, PASSWORD } = require('./helpers')
-const PasswordReset = require('../src/models/passwordReset')
+const { PasswordReset } = require('../src/models/passwordReset')
 
 before(start)
 after(stop)

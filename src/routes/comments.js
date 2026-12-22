@@ -1,7 +1,7 @@
 var express = require('express');
 var router = express.Router();
 
-const Comment = require('../models/comment');
+const { Comment } = require('../models/comment');
 const { requireAuth, requireOwner } = require('../middleware/auth');
 const commentCtrl = require('../controllers/CommentController');
 
