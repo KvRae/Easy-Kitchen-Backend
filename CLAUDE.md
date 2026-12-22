@@ -22,7 +22,7 @@ The first test run downloads a MongoDB binary. There is no linter. Swagger UI is
 
 ## Configuration
 
-Copy `.env.example` to `.env`. The server exits at startup without `DATABASE_URL` or `JWT_SECRET`. `GMAIL_USER`/`GMAIL_PASSWORD` for reset emails, `CLIENT_ID` for Google sign-in. `PORT` (3000) and `UPLOAD_DIR` (`./uploads`) are optional, as are `TRUST_PROXY` and `ALLOW_LEGACY_RESET` (see `.env.example`).
+Copy `.env.example` to `.env`. The server exits at startup without `DATABASE_URL` or `JWT_SECRET`. `GMAIL_USER`/`GMAIL_PASSWORD` for reset emails, `CLIENT_ID` for Google sign-in. `GEMINI_API_KEY` for the AI endpoints (503 without it). `PORT` (3000) and `UPLOAD_DIR` (`./uploads`) are optional, as are `TRUST_PROXY` and `ALLOW_LEGACY_RESET` (see `.env.example`).
 
 Trust `.env.example` over `README.md`: the README lists variable names the code doesn't read (`EMAIL_USER`, `GOOGLE_CLIENT_ID`, ...), endpoints that don't exist, and links to missing documents.
 
@@ -31,6 +31,7 @@ Trust `.env.example` over `README.md`: the README lists variable names the code 
 `routes/<resource>.ts` (Express router plus `@swagger` JSDoc) -> `controllers/<Resource>Controller.ts` (validation, logic and Mongoose calls) -> `models/<resource>.ts`. Only tokens and password resets have a service layer (`services/`). Routers are mounted under `/api` in `app.ts`; auth routes sit directly on `/api` (`/api/login`, `/api/register`, ...).
 
 - `food` holds the recipe catalogue in TheMealDB format (`strMeal`, `strIngredient1..20`, `strMeasure1..20`). `recette` holds user-created recipes, with likes, comments and images. They are unrelated collections.
+- `/api/ai` (`chat`, `scan`, `limits`) calls Gemini for the app (`services/gemini.ts`), so the key stays on the server. Daily limits per device (`X-Device-Id`), per network and for the whole app are counted in MongoDB (`services/aiUsage.ts`), because the free Render server loses its memory when it sleeps. The app reads `code`, `remaining` and `limit` from the answers.
 - Swagger docs are generated from the JSDoc in `routes/*.ts` and `app.ts`. Update the block when changing an endpoint.
 - Response shapes differ: `food` returns a bare array, while `ingredients` and `categories` return `{message, count, data}` and a 404 when empty. Handler errors are usually `{error: "text"}`, but the global handler in `middleware/error-handler.ts` returns `{error: {message, status}}`. The Android app parses these, so don't normalise them without changing the app too.
 
