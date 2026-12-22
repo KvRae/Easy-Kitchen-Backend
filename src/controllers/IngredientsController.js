@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const Ingredient = require('../models/ingredient');
+const { Ingredient } = require('../models/ingredient');
 
 // get all ingredients
 exports.getAll = async (req, res) => {

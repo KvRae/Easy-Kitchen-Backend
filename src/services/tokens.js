@@ -1,7 +1,7 @@
 const crypto = require('crypto')
 const jwt = require('jsonwebtoken')
-const Session = require('../models/session')
-const User = require('../models/user')
+const { Session } = require('../models/session')
+const { User } = require('../models/user')
 
 const ACCESS_TTL_SECONDS = 15 * 60
 const REFRESH_TTL_MS = 30 * 24 * 60 * 60 * 1000

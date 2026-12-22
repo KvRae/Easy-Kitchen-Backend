@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const Area = require('../models/area');
+const { Area } = require('../models/area');
 
 // get all areas
 exports.getAll = async (req, res) => {

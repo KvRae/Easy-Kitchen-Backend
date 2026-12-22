@@ -1,7 +1,7 @@
 var express = require('express');
 var router = express.Router();
 
-var Ing = require('../models/ingredient');
+const { Ingredient: Ing } = require('../models/ingredient');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const IngCtrl = require('../controllers/IngredientsController');
 

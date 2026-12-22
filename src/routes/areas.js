@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 
-const area = require('../models/area');
+const { Area: area } = require('../models/area');
 const areaCtrl = require('../controllers/AreaController');
 
 /**

@@ -3,10 +3,10 @@ const assert = require('node:assert')
 const fs = require('fs')
 const path = require('path')
 const { app, request, start, stop, signUp, as } = require('./helpers')
-const User = require('../src/models/user')
-const Food = require('../src/models/food')
-const Ingredient = require('../src/models/ingredient')
-const Category = require('../src/models/category')
+const { User } = require('../src/models/user')
+const { Food } = require('../src/models/food')
+const { Ingredient } = require('../src/models/ingredient')
+const { Category } = require('../src/models/category')
 
 let owner, other, recetteId, commentId
 before(async () => {
