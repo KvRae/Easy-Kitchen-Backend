@@ -1,8 +1,9 @@
-const mongoose = require('mongoose');
-const { Area } = require('../models/area');
+import { RequestHandler } from 'express';
+import { isValidObjectId } from 'mongoose';
+import { Area } from '../models/area';
 
 // get all areas
-exports.getAll = async (req, res) => {
+export const getAll: RequestHandler = async (req, res) => {
     try {
         const areas = await Area.find();
 
@@ -22,12 +23,12 @@ exports.getAll = async (req, res) => {
 }
 
 // get area by id
-exports.getById = async (req, res) => {
+export const getById: RequestHandler = async (req, res) => {
     try {
         const { id } = req.params;
 
         // Validate if id is a valid MongoDB ObjectId
-        if (!mongoose.Types.ObjectId.isValid(id)) {
+        if (!isValidObjectId(id)) {
             return res.status(400).json({ error: 'Invalid area ID format' });
         }
 

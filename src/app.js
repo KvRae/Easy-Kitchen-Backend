@@ -13,14 +13,14 @@ app.disable('x-powered-by')
 app.use(bodyParser.urlencoded({ extended: true }))
 
 //add routes variables
-const userRouter = require('./routes/users')
-const authRoute = require('./routes/auth')
-const ingredientRouter = require('./routes/ingredients')
-const recetteRouter = require('./routes/recettes')
-const categoryRouter = require('./routes/categories')
-const foodRouter = require('./routes/foods')
-const commentRouter = require('./routes/comments')
-const areaRouter = require('./routes/areas')
+const userRouter = require('./routes/users').default
+const authRoute = require('./routes/auth').default
+const ingredientRouter = require('./routes/ingredients').default
+const recetteRouter = require('./routes/recettes').default
+const categoryRouter = require('./routes/categories').default
+const foodRouter = require('./routes/foods').default
+const commentRouter = require('./routes/comments').default
+const areaRouter = require('./routes/areas').default
 
 app.use(cors())
 app.use(express.json())

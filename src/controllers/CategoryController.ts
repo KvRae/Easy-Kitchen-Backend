@@ -1,7 +1,8 @@
-const { Category } = require('../models/category');
+import { RequestHandler } from 'express';
+import { Category } from '../models/category';
 
 // get all categories
-exports.getAll = async (req, res) => {
+export const getAll: RequestHandler = async (req, res) => {
     try {
         const categories = await Category.find();
 

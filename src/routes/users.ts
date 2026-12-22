@@ -1,9 +1,9 @@
-var express = require('express')
-var router = express.Router()
-const { requireAuth, requireSelf } = require('../middleware/auth');
-const { imageUpload } = require('../middleware/upload');
+import { Router } from 'express';
+import { requireAuth, requireSelf } from '../middleware/auth';
+import { imageUpload } from '../middleware/upload';
+import * as UserCtrl from '../controllers/UserController';
 
-const UserCtrl = require('../controllers/UserController');
+const router = Router();
 
 /**
  * @swagger
@@ -191,4 +191,4 @@ router.delete('/:id', requireAuth, requireSelf('id'), UserCtrl.deleteUser);
  */
 router.put('/:id', requireAuth, requireSelf('id'), UserCtrl.changePassword);
 
-module.exports = router;
+export default router;

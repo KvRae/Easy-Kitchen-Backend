@@ -3,6 +3,7 @@ import { Document, Schema, Types, model } from 'mongoose'
 export type Role = 'user' | 'admin'
 
 export interface UserDocument extends Document<Types.ObjectId> {
+    _id: Types.ObjectId
     username: string
     email: string
     // Only present when a query asks for it with select('+password')

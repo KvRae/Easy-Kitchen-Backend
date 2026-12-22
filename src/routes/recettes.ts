@@ -1,9 +1,10 @@
-var express = require('express');
-var router = express.Router();
-const { Recette } = require('../models/recette');
-const { requireAuth, requireOwner } = require('../middleware/auth');
-const { imageUpload } = require('../middleware/upload');
-const RecetteCtrl = require('../controllers/RecetteController');
+import { Router } from 'express';
+import { Recette } from '../models/recette';
+import { requireAuth, requireOwner } from '../middleware/auth';
+import { imageUpload } from '../middleware/upload';
+import * as RecetteCtrl from '../controllers/RecetteController';
+
+const router = Router();
 
 /**
  * @swagger
@@ -353,6 +354,6 @@ router.patch('/:id', requireAuth, requireOwner(Recette, 'userId', 'id'), Recette
  *       401:
  *         description: Unauthorized
  */
-router.delete('/:id', requireAuth, requireOwner(Recette, 'userId', 'id'), RecetteCtrl.delete);
+router.delete('/:id', requireAuth, requireOwner(Recette, 'userId', 'id'), RecetteCtrl.remove);
 
-module.exports = router;
+export default router;

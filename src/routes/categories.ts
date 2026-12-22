@@ -1,8 +1,7 @@
-var express = require('express');
-var router = express.Router();
+import { Router } from 'express';
+import * as CatCtrl from '../controllers/CategoryController';
 
-const { Category: Cat } = require('../models/category');
-const CatCtrl = require('../controllers/CategoryController');
+const router = Router();
 
 /**
  * @swagger
@@ -36,4 +35,4 @@ const CatCtrl = require('../controllers/CategoryController');
  */
 router.get('/', CatCtrl.getAll);
 
-module.exports = router;
+export default router;

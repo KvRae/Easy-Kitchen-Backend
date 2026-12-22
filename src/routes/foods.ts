@@ -1,8 +1,7 @@
-var express = require('express');
-var router = express.Router();
+import { Router } from 'express';
+import * as foodCtrl from '../controllers/FoodController';
 
-const { Food: food } = require('../models/food');
-const foodCtrl = require('../controllers/FoodController');
+const router = Router();
 
 /**
  * @swagger
@@ -108,4 +107,4 @@ router.get('/Vegetarian', foodCtrl.getAllVegetarian);
  */
 router.get('/:id', foodCtrl.getById);
 
-module.exports = router;
+export default router;
