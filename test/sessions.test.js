@@ -124,3 +124,11 @@ test('Google sign-in requires a verified token and handles taken usernames', asy
     assert.match(stored.password, /^\$2/)
     await google().expect(200)
 })
+
+test('unexpected errors and unknown routes are not reported as success', async (t) => {
+    const user = await signUp()
+    await request(app).get('/api/nothing').expect(404)
+    await request(app).post('/api/login').set('Content-Type', 'application/json').send('{bad').expect(400)
+    t.mock.method(User, 'findById', async () => { throw new Error('database down') })
+    await profile(user).expect(500)
+})

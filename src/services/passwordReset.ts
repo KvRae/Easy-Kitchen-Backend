@@ -1,6 +1,9 @@
-const crypto = require('crypto')
-const { PasswordReset } = require('../models/passwordReset')
-const { randomToken, sha256, safeEqual } = require('./tokens')
+import crypto from 'crypto'
+import { FilterQuery, Types } from 'mongoose'
+import { jwtSecret } from '../config'
+import { PasswordReset, PasswordResetDocument } from '../models/passwordReset'
+import { UserDocument } from '../models/user'
+import { randomToken, safeEqual, sha256 } from './tokens'
 
 const CODE_TTL_MS = 15 * 60 * 1000
 const RESET_TTL_MS = 5 * 60 * 1000
@@ -8,11 +11,11 @@ const MAX_ATTEMPTS = 5
 const MAX_REQUESTS_PER_HOUR = 5
 
 // Keyed, because a plain hash of a six-digit code could be reversed from a database dump
-const hashCode = (requestToken, code) =>
-    crypto.createHmac('sha256', process.env.JWT_SECRET).update(`reset:${requestToken}:${code}`).digest('hex')
+const hashCode = (requestToken: string, code: string) =>
+    crypto.createHmac('sha256', jwtSecret()).update(`reset:${requestToken}:${code}`).digest('hex')
 
 // Returns null when this user has asked for too many codes
-async function createReset(user) {
+export async function createReset(user: UserDocument) {
     const recent = await PasswordReset.countDocuments({
         user: user._id,
         createdAt: { $gt: new Date(Date.now() - 60 * 60 * 1000) }
@@ -32,10 +35,13 @@ async function createReset(user) {
     return { id: reset._id, code, requestToken }
 }
 
-const cancelReset = (id) => PasswordReset.updateOne({ _id: id }, { $set: { closed: true } })
+export const cancelReset = (id: Types.ObjectId) => PasswordReset.updateOne({ _id: id }, { $set: { closed: true } })
 
-// Returns { status: 'invalid' | 'wrong_code' | 'verified', resetToken? }
-async function verifyCode(requestToken, code) {
+export type VerifyResult =
+    | { status: 'invalid' | 'wrong_code' }
+    | { status: 'verified', resetToken: string }
+
+export async function verifyCode(requestToken: string, code: string): Promise<VerifyResult> {
     // The attempt is counted before comparing, so parallel guesses cannot exceed the limit
     const reset = await PasswordReset.findOneAndUpdate(
         {
@@ -66,7 +72,7 @@ async function verifyCode(requestToken, code) {
     return verified ? { status: 'verified', resetToken } : { status: 'invalid' }
 }
 
-const consume = async (filter) => {
+const consume = async (filter: FilterQuery<PasswordResetDocument>): Promise<Types.ObjectId | null> => {
     const reset = await PasswordReset.findOneAndUpdate(
         { ...filter, closed: false, verifiedAt: { $ne: null }, resetExpiresAt: { $gt: new Date() } },
         { $set: { closed: true } }
@@ -75,7 +81,5 @@ const consume = async (filter) => {
 }
 
 // Both return the user id once per verified reset, otherwise null
-const consumeByToken = (resetToken) => consume({ resetTokenHash: sha256(resetToken) })
-const consumeByUser = (userId) => consume({ user: userId })
-
-module.exports = { createReset, cancelReset, verifyCode, consumeByToken, consumeByUser }
+export const consumeByToken = (resetToken: string) => consume({ resetTokenHash: sha256(resetToken) })
+export const consumeByUser = (userId: Types.ObjectId) => consume({ user: userId })
