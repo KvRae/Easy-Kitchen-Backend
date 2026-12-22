@@ -1,9 +1,10 @@
 const User = require('../models/user');
+const Session = require('../models/session');
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
 const path = require('path');
-const fs = require('fs');
+const tokens = require('../services/tokens');
+const { sendImage } = require('../middleware/upload');
 
 // get user by id
 exports.getUserbyid = async (req, res) => {
@@ -62,6 +63,11 @@ exports.updateUser = async (req, res) => {
             return res.status(400).json({ error: 'Invalid user ID format' });
         }
 
+        // Only strings are accepted: an object would reach MongoDB as a query operator
+        if ([username, email, phone].some((value) => value && typeof value !== 'string')) {
+            return res.status(400).json({ error: 'username, email and phone must be text' });
+        }
+
         // Validate at least one field is provided for update
         if (!username && !email && !phone) {
             return res.status(400).json({ error: 'At least one field (username, email, or phone) is required for update' });
@@ -106,21 +112,7 @@ exports.updateUser = async (req, res) => {
             return res.status(404).json({ error: 'User not found' });
         }
 
-        // Ensure JWT_SECRET is configured
-        if (!process.env.JWT_SECRET) {
-            console.error('JWT_SECRET is not configured');
-            return res.status(500).json({ error: 'Server configuration error' });
-        }
-
-        const token = jwt.sign({
-            userId: updatedUser._id,
-            username: updatedUser.username,
-            email: updatedUser.email,
-            phone: updatedUser.phone,
-            image: updatedUser.image,
-            recettes: updatedUser.recettes,
-            comments: updatedUser.comments
-        }, process.env.JWT_SECRET, { expiresIn: '24h' });
+        const token = tokens.issueAccessToken(updatedUser);
 
         return res.status(200).json({
             message: 'User updated successfully',
@@ -149,6 +141,8 @@ exports.deleteUser = async (req, res) => {
             return res.status(404).json({ error: 'User not found' });
         }
 
+        await Session.deleteMany({ user: id });
+
         return res.status(200).json({
             message: 'User deleted successfully',
             data: deletedUser
@@ -166,7 +160,7 @@ exports.changePassword = async (req, res) => {
         const { id } = req.params;
 
         // Validate inputs
-        if (!oldPassword || !newPassword) {
+        if (typeof oldPassword !== 'string' || !oldPassword || !newPassword) {
             return res.status(400).json({ error: 'Old password and new password are required' });
         }
 
@@ -180,7 +174,7 @@ exports.changePassword = async (req, res) => {
             return res.status(400).json({ error: 'New password must be at least 6 characters long' });
         }
 
-        const user = await User.findById(id);
+        const user = await User.findById(id).select('+password');
 
         if (!user) {
             return res.status(404).json({ error: 'User not found' });
@@ -196,13 +190,14 @@ exports.changePassword = async (req, res) => {
         // Hash new password
         const hashedPassword = await bcrypt.hash(newPassword, 10);
 
-        // Update password
-        user.password = hashedPassword;
-        await user.save();
+        // Signs out every device, then starts a new session for this one
+        const updatedUser = await tokens.replacePassword(id, hashedPassword);
+        const session = await tokens.createSession(updatedUser);
 
         console.log('Password changed successfully for user:', id);
         return res.status(200).json({
-            message: 'Password changed successfully'
+            message: 'Password changed successfully',
+            ...session
         });
     } catch (error) {
         console.error('Error changing password:', error);
@@ -239,21 +234,7 @@ exports.uploadImage = async (req, res) => {
             { new: true }
         ).populate('recettes').populate('comments');
 
-        // Ensure JWT_SECRET is configured
-        if (!process.env.JWT_SECRET) {
-            console.error('JWT_SECRET is not configured');
-            return res.status(500).json({ error: 'Server configuration error' });
-        }
-
-        const token = jwt.sign({
-            userId: updatedUser._id,
-            username: updatedUser.username,
-            email: updatedUser.email,
-            phone: updatedUser.phone,
-            image: fullFileUrl,
-            recettes: updatedUser.recettes,
-            comments: updatedUser.comments
-        }, process.env.JWT_SECRET, { expiresIn: '24h' });
+        const token = tokens.issueAccessToken(updatedUser);
 
         return res.status(200).json({
             message: 'Image uploaded successfully',
@@ -268,47 +249,4 @@ exports.uploadImage = async (req, res) => {
 }
 
 // get user image
-exports.getImage = async (req, res) => {
-    try {
-        const { userId, imageName } = req.params;
-
-        // Validate inputs
-        if (!userId || !imageName) {
-            return res.status(400).json({ error: 'User ID and image name are required' });
-        }
-
-        // Validate MongoDB ObjectId
-        if (!mongoose.Types.ObjectId.isValid(userId)) {
-            return res.status(400).json({ error: 'Invalid user ID format' });
-        }
-
-        // Security: Prevent directory traversal attacks
-        if (imageName.includes('..') || imageName.includes('/')) {
-            return res.status(400).json({ error: 'Invalid image name' });
-        }
-
-        // Check if user exists
-        const user = await User.findById(userId);
-        if (!user) {
-            return res.status(404).json({ error: 'User not found' });
-        }
-
-        // Use environment variable for upload directory or default
-        const uploadDir = process.env.UPLOAD_DIR || './uploads';
-        const filePath = path.join(uploadDir, userId, imageName);
-
-        // Check if file exists
-        if (!fs.existsSync(filePath)) {
-            return res.status(404).json({ error: 'Image not found' });
-        }
-
-        return res.sendFile(filePath);
-    } catch (error) {
-        console.error('Error fetching image:', error);
-        res.status(500).json({ error: 'An error occurred while fetching the image' });
-    }
-}
-
-
-
-  
+exports.getImage = (req, res) => sendImage(res, req.params.userId, req.params.imageName);

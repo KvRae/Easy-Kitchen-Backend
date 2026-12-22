@@ -1,7 +1,10 @@
 const express = require('express')
 const router = express.Router()
 
+const { authLimiter, loginLimiter, resetLimiter } = require('../middleware/rate-limits')
 const AuthController = require('../controllers/AuthController')
+
+const limit = authLimiter()
 
 /**
  * @swagger
@@ -45,7 +48,7 @@ const AuthController = require('../controllers/AuthController')
  *       409:
  *         description: User already exists
  */
-router.post('/register', AuthController.register)
+router.post('/register', limit, AuthController.register)
 
 /**
  * @swagger
@@ -84,7 +87,7 @@ router.post('/register', AuthController.register)
  *       401:
  *         description: Invalid credentials
  */
-router.post('/login', AuthController.login)
+router.post('/login', limit, loginLimiter(), AuthController.login)
 
 /**
  * @swagger
@@ -110,7 +113,7 @@ router.post('/login', AuthController.login)
  *       404:
  *         description: User not found
  */
-router.post('/forgot', AuthController.forgotPassword)
+router.post('/forgot', limit, AuthController.forgotPassword)
 
 /**
  * @swagger
@@ -139,7 +142,7 @@ router.post('/forgot', AuthController.forgotPassword)
  *       400:
  *         description: Invalid or expired code
  */
-router.post('/verify', AuthController.verifyResetCode)
+router.post('/verify', limit, AuthController.verifyResetCode)
 
 /**
  * @swagger
@@ -154,25 +157,27 @@ router.post('/verify', AuthController.verifyResetCode)
  *           schema:
  *             type: object
  *             required:
- *               - email
- *               - code
- *               - newPassword
+ *               - password
  *             properties:
+ *               resetToken:
+ *                 type: string
+ *                 description: Returned by /api/verify, works once within 5 minutes
  *               email:
  *                 type: string
  *                 format: email
- *               code:
- *                 type: string
- *               newPassword:
+ *                 description: For app versions without resetToken support, accepted after a verified code
+ *               password:
  *                 type: string
  *                 format: password
  *     responses:
  *       200:
- *         description: Password reset successful
+ *         description: Password reset successful, every device is signed out
  *       400:
  *         description: Invalid request
+ *       403:
+ *         description: No verified reset code
  */
-router.post('/reset', AuthController.resetPassword)
+router.post('/reset', limit, resetLimiter(), AuthController.resetPassword)
 
 /**
  * @swagger
@@ -198,6 +203,54 @@ router.post('/reset', AuthController.resetPassword)
  *       401:
  *         description: Invalid token
  */
-router.post('/auth/google', AuthController.loginWithGoogle)
+router.post('/auth/google', limit, AuthController.loginWithGoogle)
+
+/**
+ * @swagger
+ * /api/refresh:
+ *   post:
+ *     summary: Exchange a refresh token for a new access token and refresh token
+ *     description: Each refresh token works once. Reusing an old one ends the session.
+ *     tags: [Authentication]
+ *     security: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [refreshToken]
+ *             properties:
+ *               refreshToken:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: New token, refreshToken and expiresIn (seconds)
+ *       401:
+ *         description: Session expired or revoked
+ */
+router.post('/refresh', limit, AuthController.refresh)
+
+/**
+ * @swagger
+ * /api/logout:
+ *   post:
+ *     summary: End the session of a refresh token
+ *     tags: [Authentication]
+ *     security: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               refreshToken:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: Logged out
+ */
+router.post('/logout', AuthController.logout)
 
 module.exports = router

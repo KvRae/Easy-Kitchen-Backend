@@ -1,8 +1,9 @@
 var express = require('express');
 var router = express.Router();
-const multer = require('multer');
+const Recette = require('../models/recette');
+const { requireAuth, requireOwner } = require('../middleware/auth');
+const { imageUpload } = require('../middleware/upload');
 const RecetteCtrl = require('../controllers/RecetteController');
-const fs = require('fs');
 
 /**
  * @swagger
@@ -11,35 +12,6 @@ const fs = require('fs');
  *   description: Recipe management endpoints
  */
 
-/* multer Configuration */
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-  
-      const recetteId = req.params.recetteId;
-      const uploadDir = `./uploads/${recetteId}`;
-      fs.mkdirSync(uploadDir, { recursive: true });
-      cb(null, uploadDir);
-    },
-    filename: function (req, file, cb) {
-      cb(null, Date.now() + "--" + file.originalname);
-    },
-  });
-  
-  const fileFilter = (req, file, cb) => {
-
-    if (file.mimetype === "image/jpeg" || file.mimetype === "image/png") {
-      cb(null, true);
-    } else {
-      cb({ message: "Unsupported File Format" }, false);
-    }
-  };
-  
-  const upload = multer({
-    storage: storage,
-    limits: { fileSize: 1024 * 1024 },
-    fileFilter: fileFilter,
-  });
-  /* multer configuration end */
 
 /**
  * @swagger
@@ -73,7 +45,7 @@ const storage = multer.diskStorage({
  *       400:
  *         description: Unsupported file format or file too large
  */
-router.put('/upload/:recetteId',upload.single('file'), RecetteCtrl.uploadImage);
+router.put('/upload/:recetteId', requireAuth, requireOwner(Recette, 'userId', 'recetteId'), imageUpload('recetteId'), RecetteCtrl.uploadImage);
 
 /**
  * @swagger
@@ -262,7 +234,7 @@ router.get('/:id/recettes', RecetteCtrl.getRecettesByUser);
  *       401:
  *         description: Unauthorized
  */
-router.post('/', RecetteCtrl.add);
+router.post('/', requireAuth, RecetteCtrl.add);
 
 /**
  * @swagger
@@ -287,7 +259,7 @@ router.post('/', RecetteCtrl.add);
  *       401:
  *         description: Unauthorized
  */
-router.post('/:id/like',RecetteCtrl.likeRecette)
+router.post('/:id/like', requireAuth, RecetteCtrl.likeRecette)
 
 /**
  * @swagger
@@ -312,7 +284,7 @@ router.post('/:id/like',RecetteCtrl.likeRecette)
  *       401:
  *         description: Unauthorized
  */
-router.post('/:id/dislike',RecetteCtrl.dislikeRecette)
+router.post('/:id/dislike', requireAuth, RecetteCtrl.dislikeRecette)
 
 /**
  * @swagger
@@ -356,7 +328,7 @@ router.post('/:id/dislike',RecetteCtrl.dislikeRecette)
  *       401:
  *         description: Unauthorized
  */
-router.patch('/:id', RecetteCtrl.edit);
+router.patch('/:id', requireAuth, requireOwner(Recette, 'userId', 'id'), RecetteCtrl.edit);
 
 /**
  * @swagger
@@ -381,6 +353,6 @@ router.patch('/:id', RecetteCtrl.edit);
  *       401:
  *         description: Unauthorized
  */
-router.delete('/:id', RecetteCtrl.delete);
+router.delete('/:id', requireAuth, requireOwner(Recette, 'userId', 'id'), RecetteCtrl.delete);
 
 module.exports = router;
