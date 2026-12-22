@@ -13,6 +13,7 @@
         "postinstall": "npm run build",
         "start": "node dist/server.js",
         "typecheck": "tsc --noEmit",
+        "pretest": "node -e \"require('mongodb-memory-server-core').MongoBinary.getPath({version:'6.0.19'})\"",
         "test": "node --import tsx --test test/*.test.js"
     },
     "author": "Karam Yassine",
