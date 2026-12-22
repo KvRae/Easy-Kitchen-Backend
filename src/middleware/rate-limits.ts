@@ -30,3 +30,10 @@ export const resetLimiter = () => limiter({
     // Requests carrying a reset token must not use up the allowance for the email address
     keyGenerator: (req) => (req.body.resetToken ? `token|${req.ip}` : `email|${text(req.body.email)}`)
 })
+
+// Stops bursts. The daily AI limits are counted in the database (services/aiUsage.ts).
+export const aiLimiter = () => limiter({
+    windowMs: 60 * 1000,
+    limit: 20,
+    message: { error: 'Too many requests. Please wait a minute.', code: 'too_fast' }
+})

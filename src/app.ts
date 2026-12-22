@@ -2,6 +2,7 @@ import cors from 'cors'
 import express, { RequestHandler } from 'express'
 import mongoose from 'mongoose'
 import * as errorHandler from './middleware/error-handler'
+import aiRouter from './routes/ai'
 import areaRouter from './routes/areas'
 import authRoute from './routes/auth'
 import categoryRouter from './routes/categories'
@@ -89,6 +90,8 @@ app.use('/api/food', foodRouter)
 app.use('/api/comments', commentRouter)
 
 app.use('/api/areas', areaRouter)
+
+app.use('/api/ai', aiRouter)
 
 app.use(errorHandler.notFound)
 app.use(errorHandler.errorHandler)
