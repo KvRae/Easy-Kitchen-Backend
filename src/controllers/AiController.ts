@@ -53,10 +53,12 @@ const SCAN_CONFIG = {
 const LIMITS: Record<LimitCode, string> = {
     device_limit: 'You have used all your AI requests for today.',
     network_limit: 'Too many AI requests from this network today.',
-    app_limit: 'The AI has reached its limit for today. Please try again tomorrow.'
+    app_limit: 'The daily AI quota has been reached. Please come back tomorrow.'
 }
 
-const PROBLEMS: Record<GeminiProblem, { status: number, error: string }> = {
+const PROBLEMS: Record<GeminiProblem, { status: number, error: string, code?: LimitCode }> = {
+    // The app already tells people to come back tomorrow for this code
+    quota: { status: 429, error: LIMITS.app_limit, code: 'app_limit' },
     busy: { status: 503, error: 'The AI is busy right now. Please try again later.' },
     blocked: { status: 422, error: 'The AI could not process this request.' },
     unavailable: { status: 502, error: 'The AI is not available right now. Please try again later.' }
@@ -95,7 +97,7 @@ async function answer(
         if (refunded) await allowance.refund()
         return res.status(PROBLEMS[problem].status).json({
             error: PROBLEMS[problem].error,
-            code: problem,
+            code: PROBLEMS[problem].code ?? problem,
             remaining: allowance.remaining + (refunded ? 1 : 0),
             limit
         })

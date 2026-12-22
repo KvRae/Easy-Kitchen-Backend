@@ -104,6 +104,15 @@ test('failures at Gemini cost the user nothing and reveal nothing', async () => 
     assert.equal((await limits(device)).chat.remaining, 5)
 })
 
+test('a used up daily quota at Gemini says to come back tomorrow', async () => {
+    const violations = [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }]
+    gemini = () => ({ status: 429, body: { error: { details: [{ links: [] }, { violations }] } } })
+    const { body } = await chat(randomUUID()).expect(429)
+    assert.deepEqual(body, {
+        error: 'The daily AI quota has been reached. Please come back tomorrow.', code: 'app_limit', remaining: 5, limit: 5
+    })
+})
+
 test('a refused question is reported as blocked and counts', async () => {
     gemini = () => ({ status: 200, body: { promptFeedback: { blockReason: 'SAFETY' } } })
     const { body } = await chat(randomUUID()).expect(422)
