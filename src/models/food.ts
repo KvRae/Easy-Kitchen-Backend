@@ -9,6 +9,8 @@ export interface RecipeInfo {
     difficulty?: 'Easy' | 'Medium' | 'Hard'
     servings?: number
     caloriesPerServing?: number
+    /** Grams per serving. */
+    nutrition?: { protein: number, carbs: number, fat: number, fibre: number, sugar: number }
 }
 
 // Who to credit for recipes under licences that require it. The app must show this.
@@ -40,13 +42,16 @@ export interface FoodDocument extends Document, IngredientFields {
 export const VIDEO_INDEX = 'strYoutube_unique_when_set'
 
 // Separate schemas, so that recipes without these fields don't get empty ones
+const nutritionSchema = new Schema({ protein: Number, carbs: Number, fat: Number, fibre: Number, sugar: Number }, { _id: false })
+
 const infoSchema = new Schema<RecipeInfo>({
     prepMinutes: Number,
     cookMinutes: Number,
     totalMinutes: Number,
     difficulty: { type: String, enum: ['Easy', 'Medium', 'Hard'] },
     servings: Number,
-    caloriesPerServing: Number
+    caloriesPerServing: Number,
+    nutrition: nutritionSchema
 }, { _id: false })
 
 const creditSchema = new Schema<RecipeCredit>({
