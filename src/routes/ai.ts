@@ -73,6 +73,7 @@ router.post('/chat', aiCtrl.chat)
  *       - { in: header, name: X-Device-Id, required: true, schema: { type: string } }
  *       - { in: query, name: source, required: true, schema: { type: string, enum: [fridge, receipt, meal] } }
  *       - { in: query, name: lang, description: Language of the names in a meal scan, schema: { type: string, enum: [en, fr, ar] } }
+ *       - { in: query, name: dish, description: What the user says the meal is. Trusted over the photo, schema: { type: string, maxLength: 100 } }
  *     requestBody:
  *       required: true
  *       content:
