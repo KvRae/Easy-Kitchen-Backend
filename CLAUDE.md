@@ -39,6 +39,7 @@ Trust `.env.example` over `README.md`: the README lists variable names the code 
 
 - Login returns `token` (access JWT, 15 minutes) and `refreshToken` (30 days, single use, renewed by `POST /api/refresh`). Reusing an old refresh token ends the session. Sessions are stored hashed in `models/session.ts`; the logic is in `services/tokens.ts`.
 - `user.tokenVersion` is embedded in access tokens and stored on sessions. Change passwords through `replacePassword`, which bumps it and so signs the user out everywhere.
+- Google sign-in (`POST /api/auth/google`) matches accounts by Google's permanent id (`user.googleId`), never by email. An email that already has a password account gets a 409 with `code: 'email_in_use'`. `CLIENT_ID` must be the web client id the app uses.
 - Protect routes with `middleware/auth.ts`: `requireAuth`, then `requireSelf`, `requireOwner` or `requireAdmin`. Take the acting user from `currentUser(req)`, never from the request body. Admins are made by setting `role: 'admin'` in the database.
 - `password` is `select: false`; load it with `.select('+password')`. When populating users in a public response, select only public fields.
 - Reset flow: `/forgot` returns an opaque token, `/verify` returns a `resetToken`, `/reset` consumes it. Current app versions send only email and password to `/reset`, which works once within 5 minutes of verification unless `ALLOW_LEGACY_RESET=false`.

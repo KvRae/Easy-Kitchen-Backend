@@ -2,7 +2,7 @@ import bcrypt from 'bcryptjs'
 import { RequestHandler } from 'express'
 import { OAuth2Client, TokenPayload } from 'google-auth-library'
 import nodemailer, { SendMailOptions } from 'nodemailer'
-import { User } from '../models/user'
+import { User, UserDocument } from '../models/user'
 import * as passwordReset from '../services/passwordReset'
 import * as tokens from '../services/tokens'
 
@@ -161,6 +161,37 @@ export const logout: RequestHandler = async (req, res) => {
     }
 }
 
+const isDuplicateKey = (error: unknown) => (error as { code?: number }).code === 11000
+
+// Returns null when the email belongs to an account that isn't linked to this Google account. It is not
+// linked automatically: registration doesn't verify emails, so someone else may have set its password.
+async function findOrCreateGoogleUser(googleId: string, email: string, name?: string): Promise<UserDocument | null> {
+    for (let attempt = 0; ; attempt++) {
+        const known = await User.findOne({ googleId });
+        if (known) return known;
+        const sameEmail = await User.findOne({ email });
+        // It may have been created for this Google account since the check above
+        if (sameEmail) return sameEmail.googleId === googleId ? sameEmail : null;
+
+        // Display names are not unique, usernames are
+        const baseName = name || email.split('@')[0];
+        const nameTaken = await User.exists({ username: baseName });
+        try {
+            const user = await new User({
+                username: nameTaken ? `${baseName}-${tokens.randomToken().slice(0, 6)}` : baseName,
+                email,
+                googleId,
+                password: await bcrypt.hash(tokens.randomToken(), 10) // Unknown to anyone; can be set through a reset
+            }).save();
+            console.log('New user created via Google auth:', user.id);
+            return user;
+        } catch (error) {
+            // Two first sign-ins at once: the other one created the account, so look again
+            if (!isDuplicateKey(error) || attempt > 1) throw error;
+        }
+    }
+}
+
 export const loginWithGoogle: RequestHandler = async (req, res) => {
     const { idToken } = req.body;
 
@@ -184,27 +215,16 @@ export const loginWithGoogle: RequestHandler = async (req, res) => {
         } catch (error) {
             console.error('Google idToken rejected:', error instanceof Error ? error.message : error);
         }
-        if (!payload || !payload.email || !payload.email_verified) {
+        if (!payload || !payload.sub || !payload.email || !payload.email_verified) {
             return res.status(401).json({ error: 'Invalid or expired token' });
         }
 
-        const { email, name, picture } = payload;
-
-        // Check if user exists in database
-        let user = await User.findOne({ email });
-
+        const user = await findOrCreateGoogleUser(payload.sub, payload.email, payload.name);
         if (!user) {
-            // Create new user from Google auth. Display names are not unique, usernames are.
-            const baseName = name || email.split('@')[0];
-            const nameTaken = await User.exists({ username: baseName });
-            user = new User({
-                username: nameTaken ? `${baseName}-${tokens.randomToken().slice(0, 6)}` : baseName,
-                email: email,
-                password: await bcrypt.hash(tokens.randomToken(), 10), // Unknown to anyone; can be set through a reset
-                image: picture || 'http://localhost:3000/api/users/image/avatar/avatar.jpg'
+            return res.status(409).json({
+                error: 'An account with this email already exists. Log in with its password.',
+                code: 'email_in_use'
             });
-            await user.save();
-            console.log('New user created via Google auth:', user.id);
         }
 
         const session = await tokens.createSession(user);

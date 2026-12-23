@@ -183,26 +183,31 @@ router.post('/reset', limit, resetLimiter(), AuthController.resetPassword)
  * @swagger
  * /api/auth/google:
  *   post:
- *     summary: Login with Google
+ *     summary: Log in with Google
+ *     description: Creates the account on the first sign-in. Accounts are matched by Google's permanent id, not by email.
  *     tags: [Authentication]
+ *     security: []
  *     requestBody:
  *       required: true
  *       content:
  *         application/json:
  *           schema:
  *             type: object
- *             required:
- *               - token
+ *             required: [idToken]
  *             properties:
- *               token:
+ *               idToken:
  *                 type: string
- *                 description: Google OAuth token
+ *                 description: Google ID token issued for the web client id in CLIENT_ID
  *     responses:
  *       200:
- *         description: Login successful
+ *         description: "{ message, user, token, refreshToken, expiresIn }"
+ *       400:
+ *         description: idToken is missing
  *       401:
- *         description: Invalid token
- */
+ *         description: Invalid or expired token
+ *       409:
+ *         description: The email belongs to an account with a password. code is email_in_use
+*/
 router.post('/auth/google', limit, AuthController.loginWithGoogle)
 
 /**
