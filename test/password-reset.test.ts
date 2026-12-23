@@ -1,5 +1,6 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert'
+import { OAuth2Client } from 'google-auth-library'
 import { TestUser, app, request, start, stop, signUp, as, login, lastCode, mails, mailer, PASSWORD } from './helpers'
 import { PasswordReset } from '../src/models/passwordReset'
 
@@ -109,4 +110,27 @@ test('email failure is reported, and usernames are escaped in the email', async 
     await post('register', { username: '<b>x</b>', email, password: PASSWORD }).expect(201)
     await post('forgot', { email }).expect(200)
     assert.ok(!mails[mails.length - 1].html.includes('<b>x</b>'))
+})
+
+test('the code goes only to the account, from the configured sender, also as text', async () => {
+    const user = await signUp()
+    const { code } = await forgot(user)
+    const mail = mails[mails.length - 1]
+    assert.equal(mail.to, user.email)
+    assert.equal(mail.from, 'sender@example.com')
+    assert.ok(mail.text.includes(code))
+})
+
+test('a Google account can set a password, and both ways open the same account', async (t) => {
+    const email = 'google@example.com'
+    t.mock.method(OAuth2Client.prototype, 'verifyIdToken', async () => ({
+        getPayload: () => ({ sub: 'g-reset', email, email_verified: true, name: 'Google Person' })
+    }))
+    const google = async () => (await post('auth/google', { idToken: 'token' }).expect(200)).body.user.id
+    const id = await google()
+    const { token } = (await post('forgot', { email }).expect(200)).body
+    const { resetToken } = (await post('verify', { resetCode: lastCode(), token }).expect(200)).body
+    await post('reset', { resetToken, password: NEW }).expect(200)
+    assert.equal((await login(email, NEW).expect(200)).body.user.id, id)
+    assert.equal(await google(), id)
 })

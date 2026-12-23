@@ -2,7 +2,6 @@ import { UPLOAD_DIR } from './env'
 import fs from 'fs'
 import { MongoMemoryServer } from 'mongodb-memory-server-core'
 import mongoose from 'mongoose'
-import nodemailer from 'nodemailer'
 import request, { Test } from 'supertest'
 import app from '../src/app'
 
@@ -14,16 +13,19 @@ export interface TestUser {
     refreshToken: string
 }
 
-// Capture emails instead of sending them
-const mails: { html: string }[] = []
+// Capture the emails given to Brevo instead of sending them
+const mails: { html: string, text: string, to: string, from: string }[] = []
 const mailer = { fail: false }
-nodemailer.createTransport = (() => ({
-    sendMail: async (mail: { html: string }) => {
-        if (mailer.fail) throw new Error('SMTP down')
-        mails.push(mail)
-        return { response: 'ok' }
+const realFetch = global.fetch
+global.fetch = (async (url: string, init: { headers: Record<string, string>, body: string }) => {
+    if (url !== 'https://api.brevo.com/v3/smtp/email') return realFetch(url, init)
+    if (mailer.fail || init.headers['api-key'] !== 'test-brevo-key') {
+        return new Response('{"code":"unauthorized"}', { status: 401 })
     }
-})) as unknown as typeof nodemailer.createTransport
+    const { htmlContent, textContent, to, sender } = JSON.parse(init.body)
+    mails.push({ html: htmlContent, text: textContent, to: to[0].email, from: sender.email })
+    return new Response('{"messageId":"1"}', { status: 201 })
+}) as unknown as typeof fetch
 
 let server: MongoMemoryServer
 

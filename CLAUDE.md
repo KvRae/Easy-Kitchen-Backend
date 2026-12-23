@@ -22,9 +22,9 @@ The first test run downloads a MongoDB binary. There is no linter. Swagger UI is
 
 ## Configuration
 
-Copy `.env.example` to `.env`. The server exits at startup without `DATABASE_URL` or `JWT_SECRET`. `GMAIL_USER`/`GMAIL_PASSWORD` for reset emails, `CLIENT_ID` for Google sign-in. `GEMINI_API_KEY` for the AI endpoints (503 without it). `PORT` (3000) and `UPLOAD_DIR` (`./uploads`) are optional, as are `TRUST_PROXY` and `ALLOW_LEGACY_RESET` (see `.env.example`).
+Copy `.env.example` to `.env`. The server exits at startup without `DATABASE_URL` or `JWT_SECRET`. `BREVO_API_KEY`/`EMAIL_FROM` for reset emails (`services/email.ts`; Render's free plan blocks SMTP), `CLIENT_ID` for Google sign-in. `GEMINI_API_KEY` for the AI endpoints (503 without it). `PORT` (3000) and `UPLOAD_DIR` (`./uploads`) are optional, as are `TRUST_PROXY` and `ALLOW_LEGACY_RESET` (see `.env.example`).
 
-Trust `.env.example` over `README.md`: the README lists variable names the code doesn't read (`EMAIL_USER`, `GOOGLE_CLIENT_ID`, ...), endpoints that don't exist, and links to missing documents.
+Trust `.env.example` over `README.md`: the README lists variable names the code doesn't read (`GOOGLE_CLIENT_ID`, ...), endpoints that don't exist, and links to missing documents.
 
 ## Architecture
 
