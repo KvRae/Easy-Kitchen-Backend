@@ -1,5 +1,5 @@
 import { Request, RequestHandler, Response } from 'express'
-import { AiKind, LimitCode, deviceLimit, remaining, reserve } from '../services/aiUsage'
+import { AiKind, AiUser, LimitCode, dailyLimit, remaining, reserve } from '../services/aiUsage'
 import { GeminiError, GeminiProblem, Part, geminiConfigured, generate } from '../services/gemini'
 
 const DEVICE_ID = /^[\w-]{16,64}$/
@@ -16,42 +16,68 @@ const FORMAT = 'Use short generic English grocery names as they appear in recipe
     + '(e.g. "Eggs", "Milk", "Cheddar Cheese", "Red Pepper", "Chicken Breast"), no brand names, no quantities, '
     + `each food once, at most ${MAX_ITEMS} items. If you see no food, return no items.`
 
-const SCAN_PROMPTS: Record<string, string | undefined> = {
-    fridge: 'This is a photo of a fridge, cupboard or kitchen counter. List the distinct food ingredients you can see. '
-        + 'Skip containers whose contents you can\'t identify, and non-food items. '
-        + `Use confidence "low" when you are guessing. ${FORMAT}`,
-    receipt: 'This is a photo of a grocery receipt, possibly in a language other than English. List the food and drink '
-        + 'items that were bought, turning abbreviated or foreign receipt lines into generic English grocery names '
-        + '(e.g. "ORG BNLS CHKN BRST" -> "Chicken Breast", "LAIT DEMI-ECR" -> "Milk"). Skip non-food lines (bags, '
-        + 'cleaning products, toiletries), prices, discounts, totals and taxes. '
-        + `Use confidence "low" when an abbreviation is unclear. ${FORMAT}`
-}
+const FRIDGE = 'This is a photo of a fridge, cupboard or kitchen counter. List the distinct food ingredients you can see. '
+    + 'Skip containers whose contents you can\'t identify, and non-food items. '
+    + `Use confidence "low" when you are guessing. ${FORMAT}`
 
-const SCAN_CONFIG = {
+const RECEIPT = 'This is a photo of a grocery receipt, possibly in a language other than English. List the food and drink '
+    + 'items that were bought, turning abbreviated or foreign receipt lines into generic English grocery names '
+    + '(e.g. "ORG BNLS CHKN BRST" -> "Chicken Breast", "LAIT DEMI-ECR" -> "Milk"). Skip non-food lines (bags, '
+    + 'cleaning products, toiletries), prices, discounts, totals and taxes. '
+    + `Use confidence "low" when an abbreviation is unclear. ${FORMAT}`
+
+const LANGUAGES: Record<string, string> = { en: 'English', fr: 'French', ar: 'Arabic' }
+
+const meal = (language: string) => 'This is a photo of a meal, snack or drink. Estimate the nutrition of the whole '
+    + 'portion you can see. List each distinct food on the plate, including visible sauces, dressings and likely '
+    + 'cooking fat, with its edible weight in grams as served. For each one give the calories (kcal) and the grams of '
+    + 'protein, carbohydrates, fat, fibre and sugar in that weight, not per 100 g. Judge sizes from the plate, cutlery '
+    + 'and packaging. If a nutrition label is readable, use its values. Use confidence "low" when the food or its '
+    + `weight is hard to judge. Give the dish a short name. Write names in ${language}. At most ${MAX_ITEMS} items. `
+    + 'If you see no food, return no items.'
+
+const NUTRIENTS = ['calories', 'protein', 'carbs', 'fat', 'fibre', 'sugar'] as const
+const MAX_GRAMS = 5000
+// Pure fat has about 9 kcal per gram
+const MAX_CALORIES_PER_GRAM = 9.5
+
+const scanConfig = (
+    fields: Record<string, { type: string }>, extra: Record<string, { type: string }>, maxOutputTokens: number
+) => ({
     responseMimeType: 'application/json',
     temperature: 0.1,
-    maxOutputTokens: 1200,
+    maxOutputTokens,
     responseSchema: {
         type: 'OBJECT',
         properties: {
+            ...extra,
             items: {
                 type: 'ARRAY',
                 items: {
                     type: 'OBJECT',
                     properties: {
                         name: { type: 'STRING' },
+                        ...fields,
                         confidence: { type: 'STRING', enum: ['high', 'medium', 'low'] }
                     },
-                    required: ['name', 'confidence']
+                    required: ['name', ...Object.keys(fields), 'confidence']
                 }
             }
         },
-        required: ['items']
+        required: [...Object.keys(extra), 'items']
     }
-}
+})
+
+const INGREDIENT_CONFIG = scanConfig({}, {}, 1200)
+const MEAL_CONFIG = scanConfig(
+    Object.fromEntries(['grams', ...NUTRIENTS].map((name) => [name, { type: 'NUMBER' }])),
+    { dish: { type: 'STRING' } },
+    4000
+)
 
 const LIMITS: Record<LimitCode, string> = {
     device_limit: 'You have used all your AI requests for today.',
+    account_limit: 'You have used all your AI requests for today.',
     network_limit: 'Too many AI requests from this network today.',
     app_limit: 'The daily AI quota has been reached. Please come back tomorrow.'
 }
@@ -69,22 +95,31 @@ const deviceId = (req: Request) => {
     return DEVICE_ID.test(id) ? id : null
 }
 
+// aiAccess has checked the account
+function aiUser(req: Request): AiUser | null {
+    const device = deviceId(req)
+    return device ? { device, account: req.user ? String(req.user._id) : null } : null
+}
+
+const deviceMissing = (res: Response) =>
+    res.status(400).json({ error: 'X-Device-Id is missing or invalid', code: 'invalid' })
+
 // Checks the limits, asks Gemini and answers. A failure that isn't the user's fault costs them nothing.
 async function answer(
     req: Request, res: Response, kind: AiKind,
     ask: () => Promise<Record<string, unknown>>
 ) {
-    const device = deviceId(req)
-    if (!device) return res.status(400).json({ error: 'X-Device-Id is missing or invalid', code: 'invalid' })
+    const user = aiUser(req)
+    if (!user) return deviceMissing(res)
     if (!geminiConfigured()) {
         console.error('GEMINI_API_KEY is not set')
         return res.status(503).json({ error: PROBLEMS.unavailable.error, code: 'unavailable' })
     }
 
-    const limit = deviceLimit(kind)
-    const allowance = await reserve(kind, device, req.ip || '')
+    const limit = dailyLimit(kind, user)
+    const allowance = await reserve(kind, user, req.ip || '')
     if (typeof allowance === 'string') {
-        const left = allowance === 'device_limit' ? 0 : await remaining(kind, device)
+        const left = await remaining(kind, user)
         return res.status(429).json({ error: LIMITS[allowance], code: allowance, remaining: left, limit })
     }
     try {
@@ -122,44 +157,81 @@ export const chat: RequestHandler = async (req, res, next) => {
     }
 }
 
-function readItems(text: string): { name: string, confidence: string }[] {
-    const { items } = JSON.parse(text) as { items?: { name?: unknown, confidence?: unknown }[] }
-    if (!Array.isArray(items)) return []
-    return items
-        .filter((item) => typeof item?.name === 'string' && item.name.trim())
-        .slice(0, MAX_ITEMS)
-        .map((item) => ({
-            name: String(item.name).trim(),
-            confidence: item.confidence === 'high' || item.confidence === 'low' ? item.confidence : 'medium'
-        }))
+type RawItem = Record<string, unknown>
+
+function readItems(text: string): { answer: Record<string, unknown>, items: RawItem[] } {
+    const answer = JSON.parse(text) as { items?: RawItem[] }
+    const items = Array.isArray(answer.items) ? answer.items : []
+    return {
+        answer,
+        items: items.filter((item) => typeof item?.name === 'string' && item.name.trim()).slice(0, MAX_ITEMS)
+    }
+}
+
+const nameAndConfidence = ({ name, confidence }: RawItem) => ({
+    name: String(name).trim(),
+    confidence: confidence === 'high' || confidence === 'low' ? confidence : 'medium'
+})
+
+const amount = (value: unknown, max: number) =>
+    typeof value === 'number' && Number.isFinite(value) ? Math.round(Math.min(Math.max(value, 0), max) * 10) / 10 : 0
+
+// The AI's numbers are estimates, but no food has more nutrients than its weight allows
+function readMeal(text: string) {
+    const { answer, items } = readItems(text)
+    return {
+        dish: typeof answer.dish === 'string' ? answer.dish.trim().slice(0, 100) : '',
+        items: items.map((item) => {
+            const grams = amount(item.grams, MAX_GRAMS)
+            return {
+                ...nameAndConfidence(item),
+                grams,
+                ...Object.fromEntries(NUTRIENTS.map((name) =>
+                    [name, amount(item[name], name === 'calories' ? grams * MAX_CALORIES_PER_GRAM : grams)]))
+            }
+        }).filter((item) => item.grams > 0)
+    }
+}
+
+const readIngredients = (text: string) => ({ items: readItems(text).items.map(nameAndConfidence) })
+
+function scanRequest(req: Request) {
+    switch (req.query.source) {
+        case 'fridge': return { prompt: FRIDGE, config: INGREDIENT_CONFIG, read: readIngredients }
+        case 'receipt': return { prompt: RECEIPT, config: INGREDIENT_CONFIG, read: readIngredients }
+        case 'meal': return { prompt: meal(LANGUAGES[String(req.query.lang)] ?? 'English'), config: MEAL_CONFIG, read: readMeal }
+        default: return null
+    }
 }
 
 export const scan: RequestHandler = async (req, res, next) => {
-    const prompt = typeof req.query.source === 'string' ? SCAN_PROMPTS[req.query.source] : undefined
+    const request = scanRequest(req)
     const image: unknown = req.body
-    if (!prompt) return res.status(400).json({ error: 'source must be fridge or receipt', code: 'invalid' })
+    if (!request) return res.status(400).json({ error: 'source must be fridge, receipt or meal', code: 'invalid' })
     // Every JPEG starts with these bytes
     if (!Buffer.isBuffer(image) || image[0] !== 0xff || image[1] !== 0xd8) {
         return res.status(400).json({ error: 'The body must be a JPEG image', code: 'invalid' })
     }
-    const parts: Part[] = [{ inlineData: { mimeType: 'image/jpeg', data: image.toString('base64') } }, { text: prompt }]
+    const parts: Part[] = [
+        { inlineData: { mimeType: 'image/jpeg', data: image.toString('base64') } },
+        { text: request.prompt }
+    ]
     try {
-        return await answer(req, res, 'scan', async () => ({
-            items: readItems(await generate({ parts, config: SCAN_CONFIG }))
-        }))
+        return await answer(req, res, 'scan', async () =>
+            request.read(await generate({ parts, config: request.config })))
     } catch (error) {
         return next(error)
     }
 }
 
 export const limits: RequestHandler = async (req, res, next) => {
-    const device = deviceId(req)
-    if (!device) return res.status(400).json({ error: 'X-Device-Id is missing or invalid', code: 'invalid' })
+    const user = aiUser(req)
+    if (!user) return deviceMissing(res)
     try {
-        const [chatLeft, scansLeft] = await Promise.all([remaining('chat', device), remaining('scan', device)])
+        const [chatLeft, scansLeft] = await Promise.all([remaining('chat', user), remaining('scan', user)])
         return res.json({
-            chat: { remaining: chatLeft, limit: deviceLimit('chat') },
-            scan: { remaining: scansLeft, limit: deviceLimit('scan') }
+            chat: { remaining: chatLeft, limit: dailyLimit('chat', user) },
+            scan: { remaining: scansLeft, limit: dailyLimit('scan', user) }
         })
     } catch (error) {
         return next(error)

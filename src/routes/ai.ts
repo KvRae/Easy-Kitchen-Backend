@@ -1,5 +1,6 @@
 import express, { Router } from 'express'
 import * as aiCtrl from '../controllers/AiController'
+import { aiAccess } from '../middleware/ai-access'
 import { aiLimiter } from '../middleware/rate-limits'
 
 const router = Router()
@@ -8,10 +9,10 @@ const router = Router()
  * @swagger
  * tags:
  *   name: AI
- *   description: AI chef and photo scans. Each device has a number of requests per day.
+ *   description: AI chef and photo scans, for accounts with a confirmed email (403 email_unverified otherwise). Each device and each account has a number of requests per day.
  */
 
-router.use(aiLimiter())
+router.use(aiLimiter(), aiAccess)
 
 /**
  * @swagger
@@ -20,7 +21,7 @@ router.use(aiLimiter())
  *     summary: How many AI requests this device has left today
  *     tags: [AI]
  *     parameters:
- *       - { in: header, name: X-Device-Id, required: true, schema: { type: string }, description: Random id made by the app when it is installed }
+ *       - { in: header, name: X-Device-Id, required: true, schema: { type: string }, description: Hash of the phone's id, or a random id in versions before 1.2 }
  *     responses:
  *       200:
  *         description: Remaining requests and daily limit for chat and scan
@@ -54,7 +55,7 @@ router.get('/limits', aiCtrl.limits)
  *       422:
  *         description: The AI refused the request
  *       429:
- *         description: "A limit is reached. code is device_limit, network_limit, app_limit or too_fast"
+ *         description: "A limit is reached. code is device_limit, account_limit, network_limit, app_limit or too_fast"
  *       502:
  *         description: The AI did not answer
  *       503:
@@ -66,11 +67,12 @@ router.post('/chat', aiCtrl.chat)
  * @swagger
  * /api/ai/scan:
  *   post:
- *     summary: List the foods in a photo of a fridge or a receipt
+ *     summary: List the foods in a photo of a fridge or a receipt, or estimate the nutrition of a meal
  *     tags: [AI]
  *     parameters:
  *       - { in: header, name: X-Device-Id, required: true, schema: { type: string } }
- *       - { in: query, name: source, required: true, schema: { type: string, enum: [fridge, receipt] } }
+ *       - { in: query, name: source, required: true, schema: { type: string, enum: [fridge, receipt, meal] } }
+ *       - { in: query, name: lang, description: Language of the names in a meal scan, schema: { type: string, enum: [en, fr, ar] } }
  *     requestBody:
  *       required: true
  *       content:
@@ -78,7 +80,7 @@ router.post('/chat', aiCtrl.chat)
  *           schema: { type: string, format: binary }
  *     responses:
  *       200:
- *         description: "{ items: [{ name, confidence }], remaining, limit }"
+ *         description: "{ items: [{ name, confidence }], remaining, limit }. A meal also has dish, and each item grams, calories, protein, carbs, fat, fibre and sugar for that weight"
  *       400:
  *         description: Not a JPEG, or an unknown source
  *       413:

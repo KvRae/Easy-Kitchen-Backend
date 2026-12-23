@@ -6,6 +6,8 @@ export interface UserDocument extends Document<Types.ObjectId> {
     _id: Types.ObjectId
     username: string
     email: string
+    // Whether a code sent to the address was confirmed. Accounts made before app 1.2 start without it.
+    emailVerified: boolean
     // Google's permanent id ("sub") of the linked Google account
     googleId?: string
     // Only present when a query asks for it with select('+password')
@@ -21,6 +23,7 @@ export interface UserDocument extends Document<Types.ObjectId> {
 const userSchema = new Schema<UserDocument>({
     username: { type: String, required: true, unique: true },
     email: { type: String, required: true, unique: true },
+    emailVerified: { type: Boolean, default: false },
     // Unlike the email address, it never changes and is never given to someone else
     googleId: { type: String, unique: true, sparse: true },
     password: {

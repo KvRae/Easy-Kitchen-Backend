@@ -1,4 +1,4 @@
-// The password reset email. Colours follow the app (ui/theme/Color.kt).
+// The emails that carry a code. Colours follow the app (ui/theme/Color.kt).
 // Email apps drop <style> blocks, web fonts and remote pictures, so it uses tables, inline styles and system fonts only.
 
 const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
@@ -6,22 +6,28 @@ const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => `&#${c
 const SANS = "Poppins, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
 const SERIF = "Fraunces, Georgia, 'Times New Roman', serif"
 
-export function resetCodeEmail(username: string, code: string): { subject: string, html: string, text: string } {
-    return {
-        subject: 'Your Easy Kitchen reset code',
-        text: `Hello ${username},\n\nYour Easy Kitchen code is ${code}. It works for 15 minutes.\n\n`
-            + "Enter it in the app to choose a new password. If you didn't request it, you can ignore this email: "
-            + 'your password stays the same.\n\nThe Easy Kitchen team',
-        html: `<!DOCTYPE html>
+interface CodeEmail {
+    subject: string
+    preview: string
+    title: string
+    // Follows "Hello name,"
+    intro: string
+    ignore: string
+}
+
+const codeEmail = (username: string, code: string, { subject, preview, title, intro, ignore }: CodeEmail) => ({
+    subject,
+    text: `Hello ${username}, ${intro}\n\n${code}\n\nThe code works for 15 minutes.\n\n${ignore}\n\nThe Easy Kitchen team`,
+    html: `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>Your Easy Kitchen reset code</title>
+  <title>${subject}</title>
 </head>
 <body style="margin:0;padding:0;background-color:#fff8ee;">
-  <div style="display:none;max-height:0;overflow:hidden;">Use this code in the app to choose a new password. It works for 15 minutes.</div>
+  <div style="display:none;max-height:0;overflow:hidden;">${preview}</div>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#fff8ee">
     <tr>
       <td align="center" style="padding:32px 16px;">
@@ -33,12 +39,12 @@ export function resetCodeEmail(username: string, code: string): { subject: strin
           </tr>
           <tr>
             <td style="padding:36px 32px 0;font-family:${SERIF};font-size:24px;line-height:32px;font-weight:bold;color:#2b1c15;">
-              Let’s get you back in the kitchen
+              ${title}
             </td>
           </tr>
           <tr>
             <td style="padding:12px 32px 24px;font-family:${SANS};font-size:16px;line-height:26px;color:#6a5449;">
-              Hello ${escapeHtml(username)}, enter this code in the app to choose a new password:
+              Hello ${escapeHtml(username)}, ${intro}
             </td>
           </tr>
           <tr>
@@ -59,7 +65,7 @@ export function resetCodeEmail(username: string, code: string): { subject: strin
           </tr>
           <tr>
             <td style="padding:28px 32px 32px;font-family:${SANS};font-size:14px;line-height:22px;color:#6a5449;">
-              Didn’t request this? You can ignore this email: your password stays the same.
+              ${ignore}
             </td>
           </tr>
           <tr>
@@ -73,5 +79,20 @@ export function resetCodeEmail(username: string, code: string): { subject: strin
   </table>
 </body>
 </html>`
-    }
-}
+})
+
+export const resetCodeEmail = (username: string, code: string) => codeEmail(username, code, {
+    subject: 'Your Easy Kitchen reset code',
+    preview: 'Use this code in the app to choose a new password. It works for 15 minutes.',
+    title: 'Let’s get you back in the kitchen',
+    intro: 'enter this code in the app to choose a new password:',
+    ignore: 'Didn’t request this? You can ignore this email: your password stays the same.'
+})
+
+export const confirmEmailMessage = (username: string, code: string) => codeEmail(username, code, {
+    subject: 'Confirm your email for Easy Kitchen',
+    preview: 'Use this code in the app to confirm your email. It works for 15 minutes.',
+    title: 'Welcome to the kitchen',
+    intro: 'enter this code in the app to confirm your email:',
+    ignore: 'Didn’t request this? You can ignore this email: nothing happens without the code.'
+})

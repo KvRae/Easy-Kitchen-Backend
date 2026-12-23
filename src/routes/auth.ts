@@ -1,6 +1,8 @@
 import { Router } from 'express';
 import { authLimiter, loginLimiter, resetLimiter } from '../middleware/rate-limits';
 import * as AuthController from '../controllers/AuthController';
+import * as EmailController from '../controllers/EmailController';
+import { requireAuth } from '../middleware/auth';
 
 const router = Router();
 
@@ -17,7 +19,8 @@ const limit = authLimiter()
  * @swagger
  * /api/register:
  *   post:
- *     summary: Register a new user
+ *     summary: Register a new user (app versions before 1.2)
+ *     description: Answers 426 from the day in LEGACY_APPS_UNTIL. Newer versions use /api/signup.
  *     tags: [Authentication]
  *     requestBody:
  *       required: true
@@ -49,6 +52,110 @@ const limit = authLimiter()
  *         description: User already exists
  */
 router.post('/register', limit, AuthController.register)
+
+/**
+ * @swagger
+ * /api/signup:
+ *   post:
+ *     summary: Start creating an account
+ *     description: Sends a code to the email. The account is created by /api/signup/confirm. Call it again to send a new code.
+ *     tags: [Authentication]
+ *     security: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [username, email, password]
+ *             properties:
+ *               username: { type: string }
+ *               email: { type: string, format: email }
+ *               password: { type: string, format: password, minLength: 6 }
+ *     responses:
+ *       200:
+ *         description: "{ message, email, token }. Send the token back with the code"
+ *       400:
+ *         description: Invalid details
+ *       409:
+ *         description: The username or email is taken. code is account_exists
+ *       429:
+ *         description: Too many codes requested. code is too_many
+ *       502:
+ *         description: The email could not be sent. code is email_failed
+ */
+router.post('/signup', limit, EmailController.signUp)
+
+/**
+ * @swagger
+ * /api/signup/confirm:
+ *   post:
+ *     summary: Create the account with the code from the email, and sign in
+ *     tags: [Authentication]
+ *     security: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [token, code]
+ *             properties:
+ *               token: { type: string }
+ *               code: { type: string }
+ *     responses:
+ *       201:
+ *         description: "{ message, user, token, refreshToken, expiresIn }"
+ *       403:
+ *         description: Wrong code. code is wrong_code
+ *       409:
+ *         description: The username or email was taken in the meantime
+ *       410:
+ *         description: The code expired or was tried too often. code is expired
+ */
+router.post('/signup/confirm', limit, EmailController.confirmSignUp)
+
+/**
+ * @swagger
+ * /api/email/code:
+ *   post:
+ *     summary: Send a code to confirm the email of the signed-in account
+ *     tags: [Authentication]
+ *     responses:
+ *       200:
+ *         description: "{ message, email, token }"
+ *       409:
+ *         description: Already confirmed. code is already_verified
+ *       429:
+ *         description: Too many codes requested
+ */
+router.post('/email/code', limit, requireAuth, EmailController.sendEmailCode)
+
+/**
+ * @swagger
+ * /api/email/confirm:
+ *   post:
+ *     summary: Confirm the email of the signed-in account
+ *     tags: [Authentication]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [token, code]
+ *             properties:
+ *               token: { type: string }
+ *               code: { type: string }
+ *     responses:
+ *       200:
+ *         description: "{ message, user }"
+ *       403:
+ *         description: Wrong code
+ *       410:
+ *         description: The code expired or was tried too often
+ */
+router.post('/email/confirm', limit, requireAuth, EmailController.confirmEmail)
 
 /**
  * @swagger

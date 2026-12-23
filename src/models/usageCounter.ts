@@ -1,17 +1,17 @@
 import { Document, Schema, model } from 'mongoose'
 
-// How many AI requests one device, network or the whole app made on one day.
+// How often something was done in one period, such as the AI requests of one device today.
 // Kept in the database because the server restarts whenever it has been idle.
-export interface AiUsageDocument extends Document<string> {
+export interface UsageCounterDocument extends Document<string> {
     _id: string
     count: number
     expiresAt: Date
 }
 
-const aiUsageSchema = new Schema<AiUsageDocument>({
+const usageCounterSchema = new Schema<UsageCounterDocument>({
     _id: { type: String, required: true },
     count: { type: Number, required: true, default: 0 },
     expiresAt: { type: Date, required: true, index: { expireAfterSeconds: 0 } }
 })
 
-export const AiUsage = model<AiUsageDocument>('AiUsage', aiUsageSchema)
+export const UsageCounter = model<UsageCounterDocument>('UsageCounter', usageCounterSchema, 'aiusages')

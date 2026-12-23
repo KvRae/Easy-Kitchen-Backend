@@ -46,12 +46,12 @@ async function stop() {
 let counter = 0
 const PASSWORD = 'first-password'
 
-// Registers and signs in a new user
+// Creates an account with a confirmed email
 async function signUp(): Promise<TestUser> {
     const username = `user${++counter}`
     const email = `${username}@example.com`
-    await request(app).post('/api/register').send({ username, email, password: PASSWORD }).expect(201)
-    const { body } = await request(app).post('/api/login').send({ email, password: PASSWORD }).expect(200)
+    const { body: { token } } = await request(app).post('/api/signup').send({ username, email, password: PASSWORD }).expect(200)
+    const { body } = await request(app).post('/api/signup/confirm').send({ token, code: lastCode() }).expect(201)
     return { id: body.user.id, username, email, token: body.token, refreshToken: body.refreshToken }
 }
 
