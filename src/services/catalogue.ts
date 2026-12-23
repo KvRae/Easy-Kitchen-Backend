@@ -1,4 +1,5 @@
 import { Food } from '../models/food'
+import { withNutrition } from './nutrition'
 import { PreparedJson, prepareJson } from './prepared'
 
 /**
@@ -18,7 +19,7 @@ let catalogue: Catalogue | undefined
 let loading: Promise<Catalogue> | undefined
 
 async function load(): Promise<Catalogue> {
-    const recipes = (await Food.find()).map((food) => JSON.stringify(food))
+    const recipes = (await Food.find()).map((food) => JSON.stringify(withNutrition(food)))
     // An empty list is not kept: it more likely means that something is wrong than that there are no recipes
     const loaded = { all: prepareJson(`[${recipes.join(',')}]`), recipes, loadedAt: Date.now() }
     if (recipes.length) catalogue = loaded

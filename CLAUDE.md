@@ -68,3 +68,8 @@ Trust `.env.example` over `README.md`: the README lists variable names the code 
 - The catalogue in the database is English. `translations/fr.json` and `translations/ar.json` hold the translated texts, which `GET /api/translations/:language` sends (compressed, with an ETag; the app keeps a copy).
 - `meals`, `ingredients`, `areas` and `categories` are keyed by the English text in lower case; `steps` by recipe id, with exactly as many steps as the app splits the English instructions into. Measures have `#` in place of each number, in the same order, and must start with `#` when the English does. `test/translations.test.ts` checks this.
 - Changing an English text in the database loses its translation until the file has the new key. Missing texts show in English.
+
+## Recipe nutrients
+
+- `nutrition/recipes.json` holds calories, protein, carbs, fat, fibre and sugar per serving by recipe id. `services/nutrition.ts` adds them to `info` (`info.nutrition`) when a recipe is sent, and replaces `caloriesPerServing` (and a few wrong `servings`), so the values in the database are only used for recipes missing from the file.
+- They are calculated from the ingredients with USDA SR Legacy data (public domain), by scripts kept outside this repo. Recipes without amounts for their main ingredients are left out on purpose: don't fill them with guesses.
