@@ -1,8 +1,8 @@
 import bcrypt from 'bcryptjs'
 import { RequestHandler } from 'express'
 import { OAuth2Client, TokenPayload } from 'google-auth-library'
-import nodemailer, { SendMailOptions } from 'nodemailer'
 import { User, UserDocument } from '../models/user'
+import { sendEmail } from '../services/email'
 import * as passwordReset from '../services/passwordReset'
 import * as tokens from '../services/tokens'
 
@@ -275,9 +275,10 @@ export const forgotPassword: RequestHandler = async (req, res) => {
 
         // Send reset code via email
         const success = await sendEmail({
-            from: process.env.GMAIL_USER,
-            to: { name: '', address: user.email },
+            to: user.email,
             subject: "Easy Kitchen - Password Reset Code",
+            text: `Your Easy Kitchen code is ${reset.code}. It works for 15 minutes.\n\n`
+                + "If you didn't request it, you can ignore this email.",
             html:
                 `<!DOCTYPE html>
                 <html lang="">
@@ -418,36 +419,5 @@ export const resetPassword: RequestHandler = async (req, res) => {
     } catch (error) {
         console.error('Error resetting password:', error);
         return res.status(500).json({ error: 'An error occurred while resetting password' });
-    }
-}
-
-async function sendEmail(mailOptions: SendMailOptions): Promise<boolean> {
-    try {
-        if (!process.env.GMAIL_USER || !process.env.GMAIL_PASSWORD) {
-            console.error('Gmail credentials are not configured in environment variables');
-            return false;
-        }
-
-        const transporter = nodemailer.createTransport({
-            host: 'smtp.gmail.com',
-            port: 587,
-            secure: false,
-            requireTLS: true,
-            auth: {
-                user: process.env.GMAIL_USER,
-                pass: process.env.GMAIL_PASSWORD,
-            },
-            connectionTimeout: 10000,
-            greetingTimeout: 10000,
-            socketTimeout: 10000
-        });
-
-        const info = await transporter.sendMail(mailOptions);
-        console.log('Email sent successfully:', info.response);
-        return true;
-    } catch (error) {
-        console.error('Error sending email:', error instanceof Error ? error.message : error);
-        console.error('Full error:', error);
-        return false;
     }
 }

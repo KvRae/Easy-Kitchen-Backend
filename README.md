@@ -26,7 +26,7 @@ Easy Kitchen Backend provides a comprehensive API for managing recipes, ingredie
 - **Comments System**: Users can comment on recipes
 - **Image Upload**: Support for recipe and user avatar images
 - **Google OAuth**: Integration with Google authentication
-- **Email Notifications**: Using Nodemailer for email services
+- **Email Notifications**: Password reset codes sent with Brevo
 - **API Documentation**: Interactive Swagger/OpenAPI documentation
 - **Health Check**: Monitoring endpoints for service status
 
@@ -70,8 +70,8 @@ PORT=3000
 JWT_SECRET=your_jwt_secret_key_here
 GOOGLE_CLIENT_ID=your_google_client_id
 GOOGLE_CLIENT_SECRET=your_google_client_secret
-EMAIL_USER=your_email@gmail.com
-EMAIL_PASS=your_email_app_password
+BREVO_API_KEY=your_brevo_api_key
+EMAIL_FROM=address_verified_in_brevo@example.com
 ```
 
 **Environment Variables Explained:**
@@ -80,8 +80,8 @@ EMAIL_PASS=your_email_app_password
 - `JWT_SECRET`: Secret key for JWT token generation (required)
 - `GOOGLE_CLIENT_ID`: Google OAuth client ID
 - `GOOGLE_CLIENT_SECRET`: Google OAuth client secret
-- `EMAIL_USER`: Email address for sending notifications
-- `EMAIL_PASS`: Email app password for nodemailer
+- `EMAIL_FROM`: Sender address verified in Brevo
+- `BREVO_API_KEY`: Brevo API key, for password reset emails
 
 4. Start the server:
 ```bash
