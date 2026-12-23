@@ -5,3 +5,4 @@ route.rest
 dist
 uploads
 recipe-corrections-backup-*.json
+recipe-nutrition-backup-*.json
