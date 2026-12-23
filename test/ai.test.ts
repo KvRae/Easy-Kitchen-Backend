@@ -208,6 +208,21 @@ test('older app versions get a lower limit until the cut-off day, then a request
     await chat(await person()).expect(200)
 })
 
+test('the name the user gives a meal goes in the prompt as a quoted name', async () => {
+    gemini = says(JSON.stringify({ dish: 'Bsissa', items: [] }))
+    const who = await person()
+    const prompt = () => calls[calls.length - 1].body.contents[0].parts[1].text as string
+
+    await scan(who, `meal&dish=${encodeURIComponent('  bsissa "with"\nolive oil ')}`).expect(200)
+    assert.ok(prompt().includes(String.raw`says it is "bsissa \"with\" olive oil".`))
+
+    await scan(who, `meal&dish=${'x'.repeat(500)}`).expect(200)
+    assert.ok(prompt().includes(`"${'x'.repeat(100)}"`))
+
+    await scan(who, 'meal').expect(200)
+    assert.ok(!prompt().includes('says it is'))
+})
+
 test('a meal scan returns the nutrition of each food and drops impossible numbers', async () => {
     const rice = { name: ' Riz ', grams: 180, calories: 234.04, protein: 4.3, carbs: 51, fat: 0.4, fibre: 0.7, sugar: 0.1, confidence: 'high' }
     gemini = says(JSON.stringify({
