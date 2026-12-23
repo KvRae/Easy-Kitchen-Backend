@@ -37,6 +37,9 @@ export async function createReset(user: UserDocument) {
 
 export const cancelReset = (id: Types.ObjectId) => PasswordReset.updateOne({ _id: id }, { $set: { closed: true } })
 
+export const cancelResets = (userId: Types.ObjectId | string) =>
+    PasswordReset.updateMany({ user: userId }, { $set: { closed: true } })
+
 export type VerifyResult =
     | { status: 'invalid' | 'wrong_code' }
     | { status: 'verified', resetToken: string }

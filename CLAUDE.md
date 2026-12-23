@@ -55,3 +55,10 @@ Trust `.env.example` over `README.md`: the README lists variable names the code 
 ## Deployment
 
 `render.yaml` describes a Render web service; `swagger.ts` gives production as `https://easykitchenbackend.onrender.com`. Render runs `npm install` then `npm start`, so the `postinstall` script has to produce `dist/`. `ci.yml` type-checks, tests and boots the build; `jekyll-gh-pages.yml` publishes the repo to GitHub Pages on push to `main`.
+
+## Accounts and AI limits
+
+- App 1.2 and later create accounts with `/api/signup` and `/api/signup/confirm`: nothing is stored in `users` until the emailed code is confirmed. `/api/email/code` and `/api/email/confirm` do the same for accounts made earlier. Codes and their limits are in `services/emailCodes.ts`.
+- `/api/ai/*` needs a signed-in account with a confirmed email or a Google account (`middleware/ai-access.ts`). Requests count toward the device and the account, whichever runs out first (`services/aiUsage.ts`).
+- Older app versions can still use `/api/register` and the AI without an account until `LEGACY_APPS_UNTIL`. Remove that code once the day has passed.
+- All daily counters are in one collection (`services/counters.ts`), with ids and addresses stored as keyed hashes.

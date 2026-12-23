@@ -1,8 +1,10 @@
 import bcrypt from 'bcryptjs'
 import { RequestHandler } from 'express'
 import { OAuth2Client, TokenPayload } from 'google-auth-library'
-import { resetCodeEmail } from '../emails/resetCode'
+import { legacyAppsAllowed } from '../config'
+import { resetCodeEmail } from '../emails/codes'
 import { User, UserDocument } from '../models/user'
+import { ACCOUNT_EXISTS, accountExists, accountProblem, isEmail, isText, sessionUser } from '../services/accounts'
 import { sendEmail } from '../services/email'
 import * as passwordReset from '../services/passwordReset'
 import * as tokens from '../services/tokens'
@@ -10,30 +12,19 @@ import * as tokens from '../services/tokens'
 const CLIENT_ID = process.env.CLIENT_ID;
 const client = new OAuth2Client(CLIENT_ID);
 
-const isText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
-
 // Compared against when the account does not exist, so both cases take the same time
 const DUMMY_HASH = bcrypt.hashSync(tokens.randomToken(), 10)
 
 
+// For app versions before 1.2, which can't confirm an email. Newer ones use EmailController.signUp.
 export const register: RequestHandler = async (req, res) => {
+    if (!legacyAppsAllowed()) {
+        return res.status(426).json({ error: 'Please update Easy Kitchen to create an account.', code: 'update_required' });
+    }
     const { username, email, password, phone } = req.body;
 
-    // Validate required fields
-    if (!isText(username) || !isText(email) || !password) {
-        return res.status(400).json({ error: 'All fields are required (username, email, password)' });
-    }
-
-    // Validate email format
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-        return res.status(400).json({ error: 'Invalid email format' });
-    }
-
-    // Validate password strength - minimum 6 characters
-    if (typeof password !== 'string' || password.trim().length < 6) {
-        return res.status(400).json({ error: 'Password must be at least 6 characters long' });
-    }
+    const problem = accountProblem(req.body);
+    if (problem) return res.status(400).json({ error: problem });
 
     // Validate phone only if provided (allow optional)
     let normalizedPhone: string | undefined;
@@ -46,9 +37,8 @@ export const register: RequestHandler = async (req, res) => {
 
     try {
         // Check if username or email already exists in the database
-        const existingUser = await User.findOne({ $or: [{ username }, { email }] });
-        if (existingUser) {
-            return res.status(400).json({ error: 'User already exists with this username or email' });
+        if (await accountExists(username, email)) {
+            return res.status(400).json({ error: ACCOUNT_EXISTS });
         }
 
         // If phone is provided, ensure it is unique
@@ -85,7 +75,7 @@ export const register: RequestHandler = async (req, res) => {
         });
     } catch (err) {
         if ((err as { code?: number }).code === 11000) {
-            return res.status(400).json({ error: 'User already exists with this username or email' });
+            return res.status(400).json({ error: ACCOUNT_EXISTS });
         }
         console.error('Error in register:', err);
         res.status(500).json({ error: 'An error occurred while creating the user' });
@@ -122,13 +112,7 @@ export const login: RequestHandler = async (req, res) => {
 
         return res.status(200).json({
             message: 'Login successful',
-            user: {
-                id: user._id,
-                username: user.username,
-                email: user.email,
-                phone: user.phone,
-                image: user.image
-            },
+            user: sessionUser(user),
             ...session
         });
     } catch (error) {
@@ -181,6 +165,7 @@ async function findOrCreateGoogleUser(googleId: string, email: string, name?: st
                 username: nameTaken ? `${baseName}-${tokens.randomToken().slice(0, 6)}` : baseName,
                 email,
                 googleId,
+                emailVerified: true, // By Google
                 password: await bcrypt.hash(tokens.randomToken(), 10) // Unknown to anyone; can be set through a reset
             }).save();
             console.log('New user created via Google auth:', user.id);
@@ -231,13 +216,7 @@ export const loginWithGoogle: RequestHandler = async (req, res) => {
 
         return res.status(200).json({
             message: 'Google authentication successful',
-            user: {
-                id: user._id,
-                username: user.username,
-                email: user.email,
-                image: user.image,
-                phone: user.phone
-            },
+            user: sessionUser(user),
             ...session
         });
     } catch (error) {
@@ -254,9 +233,7 @@ export const forgotPassword: RequestHandler = async (req, res) => {
         return res.status(400).json({ error: 'Email is required' });
     }
 
-    // Validate email format
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
+    if (!isEmail(email)) {
         return res.status(400).json({ error: 'Invalid email format' });
     }
 
@@ -354,6 +331,9 @@ export const resetPassword: RequestHandler = async (req, res) => {
         if (!user) {
             return res.status(404).json({ error: 'User not found' });
         }
+
+        // The code was read from this address
+        await User.updateOne({ _id: user._id }, { $set: { emailVerified: true } });
 
         console.log('Password reset successful for user:', user.id);
         return res.status(200).json({

@@ -2,9 +2,11 @@ import { RequestHandler } from 'express';
 import bcrypt from 'bcryptjs';
 import { isValidObjectId } from 'mongoose';
 import path from 'path';
+import { currentUser } from '../middleware/auth';
 import { sendImage } from '../middleware/upload';
 import { Session } from '../models/session';
 import { User, UserDocument } from '../models/user';
+import { cancelResets } from '../services/passwordReset';
 import * as tokens from '../services/tokens';
 
 // get user by id
@@ -83,9 +85,13 @@ export const updateUser: RequestHandler = async (req, res) => {
         if (email) updateData.email = email.trim();
         if (phone) updateData.phone = phone.trim();
 
+        // A new address has to be confirmed again, and codes sent to the old one prove nothing about it
+        const changed = updateData.email && updateData.email !== currentUser(req).email;
+        if (changed) await cancelResets(id);
+
         const updatedUser = await User.findByIdAndUpdate(
             id,
-            updateData,
+            { ...updateData, ...(changed ? { emailVerified: false } : {}) },
             { new: true, runValidators: true }
         ).populate('recettes').populate('comments');
 
