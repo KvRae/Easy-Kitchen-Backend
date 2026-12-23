@@ -1,6 +1,7 @@
 import bcrypt from 'bcryptjs'
 import { RequestHandler } from 'express'
 import { OAuth2Client, TokenPayload } from 'google-auth-library'
+import { resetCodeEmail } from '../emails/resetCode'
 import { User, UserDocument } from '../models/user'
 import { sendEmail } from '../services/email'
 import * as passwordReset from '../services/passwordReset'
@@ -10,7 +11,6 @@ const CLIENT_ID = process.env.CLIENT_ID;
 const client = new OAuth2Client(CLIENT_ID);
 
 const isText = (value: unknown): value is string => typeof value === 'string' && value.trim() !== ''
-const escapeHtml = (value: string) => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
 
 // Compared against when the account does not exist, so both cases take the same time
 const DUMMY_HASH = bcrypt.hashSync(tokens.randomToken(), 10)
@@ -274,63 +274,7 @@ export const forgotPassword: RequestHandler = async (req, res) => {
         }
 
         // Send reset code via email
-        const success = await sendEmail({
-            to: user.email,
-            subject: "Easy Kitchen - Password Reset Code",
-            text: `Your Easy Kitchen code is ${reset.code}. It works for 15 minutes.\n\n`
-                + "If you didn't request it, you can ignore this email.",
-            html:
-                `<!DOCTYPE html>
-                <html lang="">
-                <head>
-                  <title>Email Template</title>
-                  <style type="text/css">
-                    @import url('https://fonts.googleapis.com/css?family=Open+Sans:300,400,600,700');
-                  </style>
-                </head>
-                <body style="margin: 0; padding: 0; background-color: #fafbfc;">
-                  <table align="center" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width: 600px;">
-                    <tr>
-                      <td align="center" bgcolor="#fafbfc" style="padding: 20px;">
-                        <img src="" width="125" style="display: block; padding: 25px;"  alt=""/>
-                      </td>
-                    </tr>
-                    <tr>
-                      <td bgcolor="#fff" style="padding: 20px;">
-                        <table border="0" cellpadding="0" cellspacing="0" width="100%">
-                          <tr>
-                            <td style="font-family: 'Open Sans', sans-serif; font-size: 16px; text-align: center; padding: 10px 25px;">
-                              <span>Hello, ${escapeHtml(user.username)}</span>
-                            </td>
-                          </tr>
-                          <tr>
-                            <td style="font-family: 'Open Sans', sans-serif; font-size: 16px; text-align: center; padding: 10px 25px;">
-                              Please use the verification code below on the Easy Kitchen app:
-                            </td>
-                          </tr>
-                          <tr>
-                            <td bgcolor="#20c997" style="font-family: 'Open Sans', sans-serif; font-size: 24px; font-weight: bold; text-align: center; padding: 10px 25px;">
-                              ${reset.code}
-                            </td>
-                          </tr>
-                          <tr>
-                            <td style="font-family: 'Open Sans', sans-serif; font-size: 16px; text-align: center; padding: 10px 25px;">
-                              If you didn't request this, you can ignore this email or let us know.
-                            </td>
-                          </tr>
-                          <tr>
-                            <td style="font-family: 'Open Sans', sans-serif; font-size: 16px; text-align: center; padding: 10px 25px;">
-                              Thanks! <br />Easy Kitchen Team.
-                            </td>
-                          </tr>
-                        </table>
-                      </td>
-                    </tr>
-                  </table>
-                </body>
-                </html>
-                `
-        });
+        const success = await sendEmail({ to: user.email, ...resetCodeEmail(user.username, reset.code) });
 
         if (success) {
             console.log('Reset code sent to user:', user.id);
