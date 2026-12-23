@@ -105,7 +105,7 @@ test('deleting an account invalidates its tokens', async () => {
     await refresh(user.refreshToken).expect(401)
 })
 
-test('Google sign-in requires a verified token and handles taken usernames', async (t) => {
+test('Google sign-in creates one account per Google id', async (t) => {
     const existing = await signUp()
     const google = () => request(app).post('/api/auth/google').send({ idToken: 'token' })
     let payload: object | null = null
@@ -115,14 +115,38 @@ test('Google sign-in requires a verified token and handles taken usernames', asy
         return { getPayload: () => payload }
     })
     await google().expect(401)
-    payload = { email: 'g@example.com', email_verified: false, name: 'G' }
+    payload = { sub: 'g-1', email: 'g@example.com', email_verified: false, name: 'G' }
     await google().expect(401)
-    payload = { email: 'g@example.com', email_verified: true, name: existing.username }
-    const { body } = await google().expect(200)
-    assert.ok(body.token && body.refreshToken)
+    payload = { email: 'g@example.com', email_verified: true, name: 'G' }
+    await google().expect(401)
+
+    // Taken username, and two first sign-ins at once
+    payload = { sub: 'g-1', email: 'g@example.com', email_verified: true, name: existing.username }
+    const [first, second] = await Promise.all([google().expect(200), google().expect(200)])
+    assert.ok(first.body.token && first.body.refreshToken)
+    assert.equal(first.body.user.id, second.body.user.id)
+    assert.notEqual(first.body.user.username, existing.username)
+    assert.equal(first.body.user.googleId, undefined)
     const stored = await User.findOne({ email: 'g@example.com' }).select('+password')
+    assert.equal(stored!.googleId, 'g-1')
     assert.match(stored!.password!, /^\$2/)
-    await google().expect(200)
+
+    // Same person with a new address
+    payload = { sub: 'g-1', email: 'new@example.com', email_verified: true, name: 'G' }
+    assert.equal((await google().expect(200)).body.user.id, first.body.user.id)
+    // Someone else who now has the old address
+    payload = { sub: 'g-2', email: 'g@example.com', email_verified: true, name: 'H' }
+    assert.equal((await google().expect(409)).body.code, 'email_in_use')
+})
+
+test('Google sign-in does not take over an account that has a password', async (t) => {
+    const existing = await signUp()
+    t.mock.method(OAuth2Client.prototype, 'verifyIdToken', async () => ({
+        getPayload: () => ({ sub: 'g-3', email: existing.email, email_verified: true, name: 'G' })
+    }))
+    const { body } = await request(app).post('/api/auth/google').send({ idToken: 'token' }).expect(409)
+    assert.equal(body.token, undefined)
+    await login(existing.email, PASSWORD).expect(200)
 })
 
 test('unexpected errors and unknown routes are not reported as success', async (t) => {

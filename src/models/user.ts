@@ -6,6 +6,8 @@ export interface UserDocument extends Document<Types.ObjectId> {
     _id: Types.ObjectId
     username: string
     email: string
+    // Google's permanent id ("sub") of the linked Google account
+    googleId?: string
     // Only present when a query asks for it with select('+password')
     password?: string
     role: Role
@@ -19,6 +21,8 @@ export interface UserDocument extends Document<Types.ObjectId> {
 const userSchema = new Schema<UserDocument>({
     username: { type: String, required: true, unique: true },
     email: { type: String, required: true, unique: true },
+    // Unlike the email address, it never changes and is never given to someone else
+    googleId: { type: String, unique: true, sparse: true },
     password: {
         type: String,
         required: true,
@@ -40,6 +44,7 @@ const userSchema = new Schema<UserDocument>({
         transform: (_doc: unknown, ret: Record<string, unknown>) => {
             delete ret.password
             delete ret.tokenVersion
+            delete ret.googleId
             return ret
         }
     }
