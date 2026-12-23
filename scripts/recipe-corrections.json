@@ -1,0 +1,604 @@
+[
+ {
+  "id": "6b2ac61ad8033ba9c59710a5",
+  "name": "Onion jam",
+  "why": "Boiling does not reliably kill botulism spores, so home-boiled jars are not safe to store at room temperature. Onions are low in acid.",
+  "steps": [
+   {
+    "step": 13,
+    "en": [
+     "Pour boiling-hot jam in glass jars and close them immediately.",
+     "Pour the hot jam into clean glass jars, close them and let them cool."
+    ]
+   },
+   {
+    "step": 14,
+    "en": [
+     "Boil* the jars for *at least* another 2 hours in a bain-marie.",
+     "Put the jars in the fridge within 2 hours."
+    ]
+   },
+   {
+    "step": 15,
+    "en": [
+     "This is necessary to inactivate microorganisms that may otherwise rot the jam or make it a lethal poison in a few months.",
+     "Do not keep this jam at room temperature: onions are low in acid, and boiling the jars does not reliably prevent botulism."
+    ]
+   },
+   {
+    "step": 16,
+    "en": [
+     "After boiling and cooling down the jars will go vacuum.",
+     "Eat it within 1 week."
+    ]
+   },
+   {
+    "step": 17,
+    "en": [
+     "The jam can be stored for several months.",
+     "To keep it longer, freeze it."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2ac61ad8033ba9c5971090",
+  "name": "Jam",
+  "why": "Boiling does not reliably kill botulism spores, so home-boiled jars are not safe to store at room temperature. \"Fruit of your choice\" includes low-acid fruit.",
+  "steps": [
+   {
+    "step": 7,
+    "en": [
+     "Pour boiling-hot jam in glass jars and close them immediately.",
+     "Pour the hot jam into clean glass jars, close them and let them cool."
+    ]
+   },
+   {
+    "step": 8,
+    "en": [
+     "You _must_ now _boil the jars_ in a bain-marie for _at least 2 hours_.",
+     "Put the jars in the fridge within 2 hours."
+    ]
+   },
+   {
+    "step": 9,
+    "en": [
+     "This is necessary to inactivate botulinum spores that may be present in the fruit, which could otherwise produce deadly toxins.",
+     "Do not keep this jam at room temperature: some fruits, such as figs, melons and bananas, are low in acid, and boiling the jars does not reliably prevent botulism."
+    ]
+   },
+   {
+    "step": 10,
+    "en": [
+     "After boiling and cooling down, the jars will go vacuum in a few minutes: you can then store your jam for many months.",
+     "Eat it within 3 weeks, or freeze it to keep it longer."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2ac61ad8033ba9c59710b9",
+  "name": "Soleier (pickled eggs)",
+  "why": "Home-pickled eggs kept at room temperature have caused botulism. They must stay in the fridge.",
+  "steps": [
+   {
+    "step": 5,
+    "en": [
+     "Let them rest for at least three days and at most two weeks at room temperature or slightly below.",
+     "Close the jar and put it in the fridge within 2 hours. Let the eggs rest there for at least three days, and eat them within seven days of making them. Never store them at room temperature."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2ac61ad8033ba9c59710c9",
+  "name": "Tuscan Style Pork Roast",
+  "why": "Pork roast should reach 145°F (63°C) and rest 3 minutes; the recipe stops at 57°C.",
+  "steps": [
+   {
+    "step": 9,
+    "en": [
+     "for 2 hours or until internal temperature reads 135°F (57°C) in the thickest part.",
+     "until the internal temperature reads 145°F (63°C) in the thickest part, about 2 hours or a little longer."
+    ]
+   },
+   {
+    "step": 12,
+    "en": [
+     "Slice roast",
+     "Let the roast rest for at least 3 minutes. Slice roast"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2a8a9b9a131aada9a782af",
+  "name": "Cuban Sandwich",
+  "why": "Pork should reach 145°F (63°C) and rest 3 minutes; the recipe stops at 140°F.",
+  "steps": [
+   {
+    "step": 4,
+    "en": [
+     "registers 140°, 15 to 20 minutes.",
+     "registers 145°F, 15 to 20 minutes. Let it rest for at least 3 minutes."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2ac61ad8033ba9c5970ef0",
+  "name": "Egyptian Roast Lamb (Kharouf Mahshi)",
+  "why": "Whole cuts of lamb should reach 145°F (63°C); the recipe stops at 60°C.",
+  "steps": [
+   {
+    "step": 6,
+    "en": [
+     "It should read around 60°C (140°F) for medium-rare.",
+     "It should read at least 63°C (145°F)."
+    ]
+   },
+   {
+    "step": 6,
+    "en": [
+     "(or 55 minutes per kilogram) for medium-rare doneness.",
+     "(or 55 minutes per kilogram)."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2ac61ad8033ba9c5970fd0",
+  "name": "Roasted Brined Turkey",
+  "why": "Turkey should reach 165°F (74°C); the recipe allows 161°F.",
+  "steps": [
+   {
+    "step": 14,
+    "en": [
+     "a minimum of 161°F (71.67°C)",
+     "a minimum of 165°F (73.9°C)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "638b4e4bfdcb31f96faba421",
+  "name": "Wontons",
+  "why": "Oil at 450°F (232°C) can smoke and catch fire. 350°F is a normal frying temperature.",
+  "steps": [
+   {
+    "step": 7,
+    "en": [
+     "to 450 degrees and fry 4 to 5 at a time until golden.",
+     "to 350 degrees F (175 degrees C) and fry 4 to 5 at a time until golden and the filling is cooked through."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2ac61ad8033ba9c5970f7c",
+  "name": "Mediterranean Grilled Tuna",
+  "why": "Marinade that touched raw meat must be brought to a full boil before it goes on cooked food.",
+  "steps": [
+   {
+    "step": 4,
+    "en": [
+     "Place the steaks",
+     "Bring the reserved marinade to a rolling boil. Place the steaks"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2a8a9b9a131aada9a78264",
+  "name": "Bai Sach Chrouk – Grilled Pork with Rice",
+  "why": "Marinade that touched raw meat must be brought to a full boil before it goes on cooked food.",
+  "steps": [
+   {
+    "step": 9,
+    "en": [
+     "simmer the leftover marinade in a small saucepan for 5 minutes until",
+     "bring the leftover marinade to a rolling boil in a small saucepan, then simmer for 5 minutes until"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2ac61ad8033ba9c5970eeb",
+  "name": "Egyptian Grilled Pigeon (Fattah Meshaltet)",
+  "why": "Marinade that touched raw meat must be brought to a full boil before it goes on cooked food.",
+  "steps": [
+   {
+    "step": 5,
+    "en": [
+     "Reserve the marinade for basting.",
+     "Bring the marinade to a rolling boil in a small pan before using it for basting."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2ac61ad8033ba9c5970ed2",
+  "name": "Dajaj Mashwi (Libyan Grilled Chicken)",
+  "why": "Marinade that touched raw meat must be brought to a full boil before it goes on cooked food. The chicken should also marinate in the fridge.",
+  "steps": [
+   {
+    "step": 2,
+    "en": [
+     "Let the chicken marinate for at least 2–4 hours",
+     "Let the chicken marinate in the refrigerator for at least 2–4 hours"
+    ]
+   },
+   {
+    "step": 5,
+    "en": [
+     "While grilling, use a basting brush to brush any remaining marinade onto the chicken for added flavor and moisture.",
+     "Bring any remaining marinade to a rolling boil in a small pan. While grilling, use a basting brush to brush it onto the chicken for added flavor and moisture."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "638b4df2fdcb31f96faba385",
+  "name": "Lamb and Lemon Souvlaki",
+  "why": "Marinade that touched raw meat must be brought to a full boil before it goes on cooked food.",
+  "steps": [
+   {
+    "step": 2,
+    "en": [
+     "basting with the remaining marinade.",
+     "basting with the remaining marinade (bring it to a rolling boil first)."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2ac61ad8033ba9c5970fe0",
+  "name": "Rice Tamale (Pastel de Arroz)",
+  "why": "A dish left in the sun for a day is at the ideal temperature for bacteria.",
+  "steps": [
+   {
+    "step": 3,
+    "en": [
+     "Let stand one day under the sun (this is called orear).",
+     "Cover and leave in the fridge overnight. (Traditionally it stands for one day under the sun, which is called orear, but that is not safe.)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "638b4e13fdcb31f96faba3b2",
+  "name": "Piri-piri chicken and slaw",
+  "why": "Raw chicken should marinate in the fridge, not at room temperature.",
+  "steps": [
+   {
+    "step": 1,
+    "en": [
+     "leave for 1 hour at room temperature.",
+     "leave for 1 hour in the fridge."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2a89f45f1ad0a6e7625ef9",
+  "name": "Sticky Chicken",
+  "why": "Raw chicken should marinate in the fridge, not at room temperature.",
+  "steps": [
+   {
+    "step": 1,
+    "en": [
+     "for 30 mins at room temperature or overnight in the fridge.",
+     "in the fridge for 30 mins or overnight."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2a89f45f1ad0a6e7625eff",
+  "name": "Sweet and Sour Chicken",
+  "why": "Raw chicken should marinate in the fridge, not at room temperature.",
+  "steps": [
+   {
+    "step": 2,
+    "en": [
+     "Let sit for 15 minutes at room temperature or up to overnight in the refrigerator.",
+     "Let sit in the refrigerator for 15 minutes or up to overnight."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2a8a9b9a131aada9a782f9",
+  "name": "Num Pang – Cambodian Baguette Sandwich",
+  "why": "Raw chicken should marinate in the fridge, not at room temperature.",
+  "steps": [
+   {
+    "step": 2,
+    "en": [
+     "for 20 minutes at room temperature.",
+     "for 20 minutes in the refrigerator."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2a8a9b9a131aada9a782ba",
+  "name": "Extra crispy chicken wings",
+  "why": "Washing raw poultry spreads bacteria around the kitchen and does not make it safer. Cooking does.",
+  "steps": [
+   {
+    "step": 1,
+    "en": [
+     "Wash chicken and pat dry",
+     "Pat the chicken dry with paper towels"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2a8a9b9a131aada9a78294",
+  "name": "Chicken Lollipop",
+  "why": "Washing raw poultry spreads bacteria around the kitchen and does not make it safer. Cooking does.",
+  "steps": [
+   {
+    "step": 1,
+    "en": [
+     "Wash chicken with lemon",
+     "Rub the chicken with lemon"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2ac61ad8033ba9c5970ea8",
+  "name": "Cantonese Crispy Fried Chicken",
+  "why": "Washing raw poultry spreads bacteria around the kitchen and does not make it safer. Cooking does.",
+  "steps": [
+   {
+    "step": 8,
+    "en": [
+     "Clean and rinse off chicken, discarding the giblets.",
+     "Remove the giblets from the chicken and discard them."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2ac61ad8033ba9c5970f39",
+  "name": "Kari Ayam (Indonesian Chicken Curry)",
+  "why": "Washing raw poultry spreads bacteria around the kitchen and does not make it safer. Cooking does.",
+  "steps": [
+   {
+    "step": 1,
+    "en": [
+     "Wash chicken parts.",
+     "Pat the chicken parts dry with paper towels."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2ac61ad8033ba9c5970fae",
+  "name": "Nigerian Peppered Turkey Wings",
+  "why": "Washing raw poultry spreads bacteria around the kitchen and does not make it safer. Cooking does.",
+  "steps": [
+   {
+    "step": 1,
+    "en": [
+     "Wash the turkey wings and put in a pot",
+     "Put the turkey wings in a pot"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2ac61ad8033ba9c5971068",
+  "name": "Yassa Poulet (Senegalese Chicken)",
+  "why": "Washing raw poultry spreads bacteria around the kitchen and does not make it safer. Cooking does.",
+  "steps": [
+   {
+    "step": 1,
+    "en": [
+     "Wash the chicken and pat it dry",
+     "Pat the chicken dry"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2ac61ad8033ba9c59710a7",
+  "name": "Pan-seared Chicken Fillet",
+  "why": "Washing raw poultry spreads bacteria around the kitchen and does not make it safer. Cooking does.",
+  "steps": [
+   {
+    "step": 1,
+    "en": [
+     "Rinse the chicken fillets.",
+     "Take the chicken fillets out of their packaging. There is no need to rinse them."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2a8a9b9a131aada9a78295",
+  "name": "Chicken Mandi",
+  "why": "Burning charcoal gives off carbon monoxide and must never be used indoors, even with a window open.",
+  "steps": [
+   {
+    "step": 8,
+    "en": [
+     "Remove coal.",
+     "Remove coal. Do this outdoors only: burning charcoal gives off carbon monoxide, which can kill."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2a8a9b9a131aada9a78270",
+  "name": "Beef Mandi",
+  "why": "Burning charcoal gives off carbon monoxide and must never be used indoors, even with a window open.",
+  "steps": [
+   {
+    "step": 11,
+    "en": [
+     "Remove coal before serving.",
+     "Remove coal before serving. Do this outdoors only: burning charcoal gives off carbon monoxide, which can kill."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "638b4d92fdcb31f96faba2e5",
+  "name": "Baingan Bharta",
+  "why": "Burning charcoal gives off carbon monoxide and must never be used indoors, even with a window open.",
+  "steps": [
+   {
+    "step": 8,
+    "en": [
+     "This is an optional step.",
+     "This is an optional step. Do this outdoors only: burning charcoal gives off carbon monoxide, which can kill."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2ac61ad8033ba9c5970fa6",
+  "name": "Okpa (Boiled Bambara Bean Pudding)",
+  "why": "Ordinary plastic is not made for hot food. Only heat-safe, food-grade bags are.",
+  "steps": [
+   {
+    "step": 5,
+    "en": [
+     "into transparent nylon or banana leaves",
+     "into heat-safe, food-grade bags or banana leaves"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2ac61ad8033ba9c5971047",
+  "name": "Tuwo Shinkafa (Nigerian Mashed Rice)",
+  "why": "Ordinary plastic is not made for hot food. Only heat-safe, food-grade bags are.",
+  "steps": [
+   {
+    "step": 6,
+    "en": [
+     "wrap inside nylon",
+     "wrap in heat-safe, food-grade film"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2ac61ad8033ba9c5971046",
+  "name": "Taboon Bread",
+  "why": "Stones from a beach can hold water and burst when heated.",
+  "steps": [
+   {
+    "step": 5,
+    "en": [
+     "a bed of smooth beach stones to 200°C (400°F).",
+     "a bed of stones sold for baking to 200°C (400°F). Never use stones from a beach or river: they can burst when heated."
+    ]
+   },
+   {
+    "step": 5,
+    "en": [
+     "Alternatively, you can place the stones",
+     "You can also place the stones"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2ac61ad8033ba9c5970e65",
+  "name": "Acorn Crusted Salmon",
+  "why": "Raw acorns are full of tannins, which can upset the stomach; they must be leached first.",
+  "steps": [
+   {
+    "step": 1,
+    "en": [
+     "Use a food processor",
+     "Use acorns that have already been leached (soaked in several changes of water to remove the bitter tannins). Use a food processor"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "638b4daefdcb31f96faba338",
+  "name": "Escovitch Fish",
+  "why": "The step tells people to keep raw fish warm. That belongs after frying.",
+  "steps": [
+   {
+    "step": 1,
+    "en": [
+     "Set aside or place in the oven to keep it warm until sauce is ready.",
+     "Set aside in the fridge until the oil is hot."
+    ]
+   },
+   {
+    "step": 2,
+    "en": [
+     "Remove fish and set aside.",
+     "Remove fish and keep it warm in the oven until sauce is ready."
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2ac61ad8033ba9c5970ef4",
+  "name": "Danwake",
+  "why": "\"Potash\" is also a name for fertilisers and caustic chemicals. The recipe means the edible kind.",
+  "steps": [
+   {
+    "step": 1,
+    "en": [
+     "Dissolve potash",
+     "Dissolve food-grade potash"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2ac61ad8033ba9c5971049",
+  "name": "Tuwon Dawa (Nigerian Sorghum Swallow)",
+  "why": "\"Potash\" is also a name for fertilisers and caustic chemicals. The recipe means the edible kind.",
+  "steps": [
+   {
+    "step": 5,
+    "en": [
+     "Add potash",
+     "Add food-grade potash"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2ac61ad8033ba9c5970f4f",
+  "name": "Koko da Kosai (Fermented Corn Porridge and Bean Fritters)",
+  "why": "\"Potash\" is also a name for fertilisers and caustic chemicals. The recipe means the edible kind.",
+  "steps": [
+   {
+    "step": 5,
+    "en": [
+     "koko base, potash,",
+     "koko base, food-grade potash,"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "6b2ac61ad8033ba9c5970fa4",
+  "name": "Nkwobi (Nigerian Spicy Cow Foot)",
+  "why": "\"Potash\" is also a name for fertilisers and caustic chemicals. The recipe means the edible kind.",
+  "steps": [
+   {
+    "step": 5,
+    "en": [
+     "Dissolve the potash",
+     "Dissolve the food-grade potash"
+    ]
+   }
+  ]
+ }
+]
