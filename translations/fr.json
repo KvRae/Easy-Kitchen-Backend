@@ -1481,7 +1481,7 @@
    "Rôtir l'aubergine jusqu'à ce qu'elle soit entièrement cuite et tendre. Vérifier la cuisson avec un couteau : il doit s'enfoncer",
    "Facilement dans l'aubergine, sans aucune résistance. Retirer le baingan et le plonger dans un bol d'eau jusqu'à ce qu'il",
    "Refroidisse.",
-   "On peut aussi utiliser la technique du dhungar, qui consiste à parfumer le baingan d'une saveur fumée au charbon. Cette étape est facultative.",
+   "On peut aussi utiliser la technique du dhungar, qui consiste à parfumer le baingan d'une saveur fumée au charbon. Cette étape est facultative. À faire uniquement en plein air : le charbon qui brûle dégage du monoxyde de carbone, un gaz mortel.",
    "Utiliser du charbon de bois naturel pour cette méthode. Chauffer un petit morceau de charbon sur la flamme jusqu'à ce qu'il soit brûlant et rouge.",
    "Faire de petites entailles dans le baingan avec un couteau. Placer le charbon ardent dans le même plat que",
    "L'aubergine rôtie. Verser quelques gouttes d'huile sur le charbon. Il commencera à fumer.",
@@ -2117,8 +2117,8 @@
    "Une fois tous les ingrédients cuits, servir dans des assiettes chaudes et déguster aussitôt avec une bonne dose de ketchup ou de sauce brune (brown sauce)."
   ],
   "638b4daefdcb31f96faba338": [
-   "Rincer le poisson ; le frotter de citron ou de citron vert, assaisonner de sel et de poivre ou de son assaisonnement préféré. J'ai utilisé un assaisonnement créole. Réserver, ou placer au four pour le garder au chaud jusqu'à ce que la sauce soit prête.",
-   "Dans une grande poêle, chauffer l'huile à feu moyen jusqu'à ce qu'elle soit chaude, ajouter le poisson et cuire chaque côté environ 5-7 minutes, jusqu'à ce qu'il soit bien cuit et croustillant des deux côtés. Retirer le poisson et réserver. Vider l'huile en gardant environ 2-3 cuillères à soupe",
+   "Rincer le poisson ; le frotter de citron ou de citron vert, assaisonner de sel et de poivre ou de son assaisonnement préféré. J'ai utilisé un assaisonnement créole. Réserver au réfrigérateur jusqu'à ce que l'huile soit chaude.",
+   "Dans une grande poêle, chauffer l'huile à feu moyen jusqu'à ce qu'elle soit chaude, ajouter le poisson et cuire chaque côté environ 5-7 minutes, jusqu'à ce qu'il soit bien cuit et croustillant des deux côtés. Retirer le poisson et le garder au chaud au four jusqu'à ce que la sauce soit prête. Vider l'huile en gardant environ 2-3 cuillères à soupe",
    "Ajouter la feuille de laurier, l'ail et le gingembre, et faire sauter environ une minute en veillant à ce que l'ail ne brûle pas",
    "Ajouter ensuite l'oignon, les poivrons, le thym, le piment scotch bonnet, le sucre et le piment de la Jamaïque ; continuer à remuer environ 2-3 minutes. Ajouter le vinaigre, mélanger et ajuster le sel et le poivre selon le goût. Laisser mijoter environ 2 minutes de plus.",
    "Jeter la feuille de laurier et le brin de thym, et servir la sauce sur le poisson, accompagné de bammy (galette de manioc). La sauce peut être préparée environ 2 jours à l'avance."
@@ -2546,7 +2546,7 @@
   ],
   "638b4df2fdcb31f96faba385": [
    "Piler l'ail avec le sel de mer dans un mortier (ou utiliser un petit robot) jusqu'à obtenir une pâte. Fouetter ensemble l'huile, le jus de citron, le zeste, l'aneth et l'ail. Ajouter l'agneau et bien mélanger. Couvrir et laisser mariner au moins 2 h ou toute la nuit au réfrigérateur. Si l'on utilise des brochettes en bambou, les faire tremper dans l'eau froide.",
-   "Si l'agneau a été préparé la veille, le sortir du réfrigérateur 30 min avant la cuisson. Enfiler la viande sur les brochettes trempées ou sur des brochettes en métal. Préchauffer le gril à température élevée, ou préparer une poêle-gril bien chaude ou un barbecue. Cuire les brochettes 2-3 min de chaque côté, en les arrosant du reste de marinade. Réchauffer brièvement les pitas ou les pains plats, puis les garnir de souvlaki. Ajouter de la salade grecque (voir « Se marie bien avec », à droite) et du tzatziki (ci-dessous), si on le souhaite."
+   "Si l'agneau a été préparé la veille, le sortir du réfrigérateur 30 min avant la cuisson. Enfiler la viande sur les brochettes trempées ou sur des brochettes en métal. Préchauffer le gril à température élevée, ou préparer une poêle-gril bien chaude ou un barbecue. Cuire les brochettes 2-3 min de chaque côté, en les arrosant du reste de marinade (la porter d'abord à gros bouillons). Réchauffer brièvement les pitas ou les pains plats, puis les garnir de souvlaki. Ajouter de la salade grecque (voir « Se marie bien avec », à droite) et du tzatziki (ci-dessous), si on le souhaite."
   ],
   "638b4df2fdcb31f96faba386": [
    "Verser le boulgour dans une casserole, couvrir d'eau et faire bouillir 10 min. Bien l'égoutter dans une passoire fine, en pressant pour éliminer l'excès d'eau.",
@@ -2871,7 +2871,7 @@
    "Servir chaud, avec la garniture de son choix."
   ],
   "638b4e13fdcb31f96faba3b2": [
-   "Mixer tous les ingrédients de la marinade dans un petit robot de cuisine. Frotter le poulet avec la marinade et laisser 1 heure à température ambiante.",
+   "Mixer tous les ingrédients de la marinade dans un petit robot de cuisine. Frotter le poulet avec la marinade et laisser 1 heure au réfrigérateur.",
    "Chauffer le four à 190°C/chaleur tournante 170°C/thermostat 5. Mettre le poulet dans un plat à rôtir et cuire 1 heure 20 minutes. Laisser reposer 20 minutes sous du papier d'aluminium posé sans serrer. Pendant que le poulet repose, mélanger les ingrédients de la salade de chou et assaisonner. Servir le poulet avec la salade de chou, des frites et des condiments."
   ],
   "638b4e13fdcb31f96faba3b3": [
@@ -3538,7 +3538,7 @@
    "Badigeonner d'eau 2 bords de la feuille, sur 1/4 pouce à partir du bord.",
    "Replier la feuille en triangle en scellant les bords.",
    "Pincer ensemble les deux longues pointes extérieures.",
-   "Chauffer l'huile à 450 °F et frire 4 à 5 wontons à la fois jusqu'à ce qu'ils soient dorés.",
+   "Chauffer l'huile à 350 °F (175 °C) et frire 4 à 5 wontons à la fois jusqu'à ce qu'ils soient dorés et que la farce soit bien cuite.",
    "Égoutter et servir avec de la sauce."
   ],
   "638b4e4bfdcb31f96faba422": [
@@ -5171,7 +5171,7 @@
    "Chauffer l'huile dans une poêle à feu vif. Assaisonner le steak, puis le cuire selon votre goût ; 2-3 min de chaque côté pour une cuisson entre saignant et à point. Laisser reposer 5 min, puis trancher. Répartir la salade et les tranches de steak dans des bols et parsemer de coriandre pour servir."
   ],
   "6b2a89f45f1ad0a6e7625ef9": [
-   "Faire 3 entailles dans chaque pilon. Mélanger la sauce soja, le miel, l'huile, le concentré de tomates et la moutarde. Verser ce mélange sur le poulet et bien l'enrober. Laisser mariner 30 min à température ambiante ou toute la nuit au réfrigérateur. Chauffer le four à 200°C/chaleur tournante 180°C/thermostat 6.",
+   "Faire 3 entailles dans chaque pilon. Mélanger la sauce soja, le miel, l'huile, le concentré de tomates et la moutarde. Verser ce mélange sur le poulet et bien l'enrober. Laisser mariner au réfrigérateur 30 min ou toute la nuit. Chauffer le four à 200°C/chaleur tournante 180°C/thermostat 6.",
    "Verser le poulet dans un plat à rôtir peu profond et cuire 35 min, en le retournant de temps en temps, jusqu'à ce qu'il soit tendre et luisant de marinade."
   ],
   "6b2a89f45f1ad0a6e7625efa": [
@@ -5228,7 +5228,7 @@
   ],
   "6b2a89f45f1ad0a6e7625eff": [
    "Enrober le poulet de blanc d'œuf :",
-   "Dans un saladier, réunir le poulet, le blanc d'œuf, 1/2 cuillère à café de gros sel casher et la fécule de maïs. Remuer pour enrober le poulet uniformément. Laisser reposer 15 minutes à température ambiante ou jusqu'à toute une nuit au réfrigérateur.",
+   "Dans un saladier, réunir le poulet, le blanc d'œuf, 1/2 cuillère à café de gros sel casher et la fécule de maïs. Remuer pour enrober le poulet uniformément. Laisser reposer au réfrigérateur 15 minutes ou jusqu'à toute une nuit.",
    "Préparer la sauce aigre-douce :",
    "Mélanger au fouet le jus d'ananas, le vinaigre, le ketchup, 1/2 cuillère à café de gros sel casher et le sucre roux.",
    "Faire sauter le poulet à feu vif :",
@@ -5727,7 +5727,7 @@
    "Retirer le porc de la marinade en secouant l'excédent et le poser sur le gril chaud. Cuire 3-4 minutes de chaque côté jusqu'à ce qu'il soit bien grillé et cuit à cœur, avec une température interne de 145°F.",
    "Conseil : ne pas surcharger la poêle-gril, afin d'obtenir une coloration uniforme et une bonne caramélisation de la marinade.",
    "Une fois le porc grillé, le laisser reposer 5 minutes avant de le trancher pour qu'il reste juteux et tendre.",
-   "Conseil : pour un plat avec plus de sauce, laisser mijoter le reste de la marinade dans une petite casserole pendant 5 minutes jusqu'à ce qu'elle épaississe légèrement, puis en napper le porc.",
+   "Conseil : pour un plat avec plus de sauce, porter le reste de la marinade à gros bouillons dans une petite casserole, puis laisser mijoter pendant 5 minutes jusqu'à ce qu'elle épaississe légèrement, puis en napper le porc.",
    "Aérer le riz cuit à la fourchette pour séparer les grains et le servir chaud avec les tranches de porc grillé.",
    "Disposer dessus le concombre en fines tranches et les feuilles de coriandre fraîche comme garniture rafraîchissante.",
    "Conseil : pour encore plus de goût, servir avec des légumes marinés au vinaigre ou un filet de jus de citron vert pour équilibrer les saveurs riches et salées."
@@ -5857,7 +5857,7 @@
    "Ajouter au bouillon le riz basmati lavé et trempé (en général 1 tasse de riz = 1.5–2 tasses de liquide). Rectifier l'assaisonnement et porter à ébullition.",
    "Baisser le feu, couvrir et cuire le riz jusqu'à ce qu'il soit léger et bien détaché.",
    "Disposer les morceaux de bœuf sur le riz et cuire à l'étouffée à feu doux pendant 10 minutes pour que les saveurs se mêlent.",
-   "Facultatif : pour un goût fumé, poser un petit morceau de charbon de bois brûlant sur du papier d'aluminium dans la marmite, ajouter 1 c. à café de beurre ou d'huile, et couvrir aussitôt pendant 5 minutes. Retirer le charbon avant de servir.",
+   "Facultatif : pour un goût fumé, poser un petit morceau de charbon de bois brûlant sur du papier d'aluminium dans la marmite, ajouter 1 c. à café de beurre ou d'huile, et couvrir aussitôt pendant 5 minutes. Retirer le charbon avant de servir. À faire uniquement en plein air : le charbon qui brûle dégage du monoxyde de carbone, un gaz mortel.",
    "Égrener le riz et servir le mandi de bœuf avec une salade ou un chutney."
   ],
   "6b2a8a9b9a131aada9a78271": [
@@ -6167,7 +6167,7 @@
    "Mettre dans un plat et couvrir de beurre fondu"
   ],
   "6b2a8a9b9a131aada9a78294": [
-   "Laver le poulet avec du citron",
+   "Frotter le poulet avec du citron",
    "Égoutter et assaisonner le poulet",
    "Avec des ciseaux de cuisine, couper la chair à l'extrémité des manchons d'ailes",
    "Ajouter tous les ingrédients de l'assaisonnement aux manchons",
@@ -6184,7 +6184,7 @@
    "Ajouter les morceaux de poulet, les faire légèrement dorer et verser assez d'eau/de bouillon de poulet pour couvrir. Laisser mijoter jusqu'à ce que le poulet soit presque cuit.",
    "Retirer le poulet ; mesurer le liquide restant et ajouter le riz trempé. Porter à ébullition, puis baisser le feu, couvrir et cuire le riz jusqu'à ce qu'il soit presque prêt.",
    "Remettre le poulet sur le riz dans la marmite, couvrir hermétiquement et cuire à l'étouffée à feu doux 10–15 min pour que les saveurs se mêlent.",
-   "(Facultatif) Pour un authentique arôme fumé : chauffer un petit morceau de charbon de bois jusqu'à ce qu'il soit rougeoyant, le poser dans une petite coupelle en papier d'aluminium au centre de la marmite, verser une c. à café de beurre/d'huile sur la braise, puis couvrir immédiatement pour emprisonner la fumée pendant 5–10 minutes. Retirer le charbon.",
+   "(Facultatif) Pour un authentique arôme fumé : chauffer un petit morceau de charbon de bois jusqu'à ce qu'il soit rougeoyant, le poser dans une petite coupelle en papier d'aluminium au centre de la marmite, verser une c. à café de beurre/d'huile sur la braise, puis couvrir immédiatement pour emprisonner la fumée pendant 5–10 minutes. Retirer le charbon. À faire uniquement en plein air : le charbon qui brûle dégage du monoxyde de carbone, un gaz mortel.",
    "Garnir d'oignons frits et de coriandre hachée et servir avec du chutney ou du raïta."
   ],
   "6b2a8a9b9a131aada9a78296": [
@@ -6383,7 +6383,7 @@
    "Mettre les côtes de porc dans un plat à four en verre de 3 qt. À l'aide d'une fourchette, piquer le porc sur toute sa surface ; l'assaisonner partout de 1 cuillère à café de sel. Arroser d'huile et retourner pour bien enrober.",
    "Dans un petit bol, réunir le zeste et le jus d'orange, le zeste et le jus de citron vert, l'origan, le poivre, l'ail en poudre, le cumin et l'oignon en poudre. Verser la moitié de la marinade sur le porc et laisser reposer 10 à 15 minutes.",
    "Pendant ce temps, placer une grille au centre du four ; préchauffer à 425 °F. Ajouter la moutarde et la mayonnaise au reste de la marinade et remuer jusqu'à ce que le mélange soit lisse.",
-   "Mettre le porc au four et le rôtir jusqu'à ce qu'un thermomètre à lecture instantanée inséré dans la partie la plus épaisse indique 140 °F, 15 à 20 minutes.",
+   "Mettre le porc au four et le rôtir jusqu'à ce qu'un thermomètre à lecture instantanée inséré dans la partie la plus épaisse indique 145 °F, 15 à 20 minutes. Laisser reposer au moins 3 minutes.",
    "Pour monter les sandwichs, couper le pain en deux dans la largeur, puis couper chaque morceau en deux dans la longueur, pour obtenir 4 morceaux au total. Étaler du beurre sur l'extérieur du pain, dessus et dessous. Étaler le mélange à la moutarde sur les faces coupées. Sur 2 morceaux de pain, superposer 2 oz de fromage, 4 oz de jambon, la moitié du porc rôti, 4 tranches de cornichon et les 2 oz de fromage restantes. Refermer avec les autres morceaux de pain et envelopper chaque sandwich de papier d'aluminium.",
    "Chauffer une grande poêle en fonte à feu moyen. Mettre les sandwichs emballés dans la poêle, puis poser dessus une autre poêle lourde pour créer une presse à sandwich maison. À défaut d'une autre poêle lourde, utiliser une poêle plus légère ou une plaque de cuisson, puis la lester de quelques boîtes de conserve.",
    "Griller les sandwichs, en les retournant à mi-cuisson, jusqu'à ce qu'ils soient grillés et que le fromage soit fondu, 3 à 4 minutes de chaque côté. Couper chaque sandwich en deux et servir."
@@ -6511,7 +6511,7 @@
    "On peut aussi frire les empanadas dans un bain d'huile à 375°F (190°C). Dans ce cas, ne pas badigeonner l'extérieur des empanadas d'œuf. Égoutter sur du papier absorbant."
   ],
   "6b2a8a9b9a131aada9a782ba": [
-   "Laver le poulet et le sécher en le tapotant",
+   "Éponger le poulet avec du papier absorbant.",
    "Le mettre dans un grand saladier",
    "Assaisonner d'ail, de sel, de poivre et de curcuma (il est possible d'ajouter d'autres assaisonnements, au choix).",
    "Laisser mariner au moins une heure",
@@ -7074,7 +7074,7 @@
   ],
   "6b2a8a9b9a131aada9a782f9": [
    "Dans un bol moyen, fouetter la sauce soja et le miel pour préparer une marinade.",
-   "Ajouter les lanières de haut de cuisse de poulet à la marinade, en veillant à bien enrober chaque morceau, et laisser reposer 20 minutes à température ambiante.",
+   "Ajouter les lanières de haut de cuisse de poulet à la marinade, en veillant à bien enrober chaque morceau, et laisser reposer 20 minutes au réfrigérateur.",
    "Pendant que le poulet marine, réunir les carottes en julienne, le radis daikon, le vinaigre de riz et le sucre cristallisé dans un autre bol, en remuant jusqu'à dissolution du sucre, pour mariner les légumes.",
    "Dans un petit bol, bien mélanger la mayonnaise et la sauce sriracha pour obtenir un aïoli épicé.",
    "Chauffer l'huile végétale dans une grande poêle ou un wok à feu moyen-vif jusqu'à ce qu'elle miroite, environ 2 minutes.",
@@ -7802,7 +7802,7 @@
    "Réfrigérer, ou verser dans un verre et déguster."
   ],
   "6b2ac61ad8033ba9c5970e65": [
-   "Au robot culinaire, au blender ou par un autre moyen (attendrisseur à viande, etc.), réduire les glands en une poudre fine. Si on le souhaite, faire griller la poudre de glands 5-7 minutes à 375°F/190°C/thermostat 5. Transférer la poudre de glands dans un plat.",
+   "Utiliser des glands déjà débarrassés de leurs tanins amers par trempage dans plusieurs eaux. Au robot culinaire, au blender ou par un autre moyen (attendrisseur à viande, etc.), réduire les glands en une poudre fine. Si on le souhaite, faire griller la poudre de glands 5-7 minutes à 375°F/190°C/thermostat 5. Transférer la poudre de glands dans un plat.",
    "Mettre les blancs d'œufs dans un plat peu profond. Enrober chaque filet de saumon de blanc d'œuf.",
    "Enrober chaque filet de poudre de glands.",
    "Cuisson :",
@@ -8440,7 +8440,7 @@
    "Ajouter l'ajinomoto et bien mélanger.",
    "Pochage :",
    "Ces étapes peuvent être faites à l'avance et le poulet conservé au réfrigérateur.",
-   "Nettoyer et rincer le poulet, en jetant les abats.",
+   "Retirer les abats du poulet et les jeter.",
    "Dans une marmite, porter à ébullition assez d'eau pour recouvrir le poulet.",
    "Mettre la poudre de cinq épices, le gingembre et les oignons verts dans un linge et le nouer. L'ajouter à l'eau et laisser frémir 15 minutes.",
    "Ajouter le poulet, baisser le feu et pocher doucement pendant 20 minutes.",
@@ -8876,10 +8876,10 @@
   ],
   "6b2ac61ad8033ba9c5970ed2": [
    "Dans un saladier, réunir l'ail finement haché, l'huile d'olive, le jus de citron, le cumin moulu, le paprika, la coriandre, le piment de Cayenne, le sel et le poivre noir. Bien mélanger pour former une marinade lisse.",
-   "Mettre les morceaux de poulet dans la marinade et bien les frotter pour que chacun en soit enrobé. Laisser mariner le poulet pendant au moins 2–4 heures, afin que les saveurs l'imprègnent.",
+   "Mettre les morceaux de poulet dans la marinade et bien les frotter pour que chacun en soit enrobé. Laisser mariner le poulet au réfrigérateur pendant au moins 2–4 heures, afin que les saveurs l'imprègnent.",
    "Préchauffer le gril ou la poêle-gril à feu moyen à vif.",
    "Placer les morceaux de poulet marinés sur le gril, côté peau vers le bas. Cuire environ 10–15 minutes, puis retourner les morceaux et poursuivre la cuisson encore 10–15 minutes, ou jusqu'à ce que le poulet soit cuit à cœur et bien grillé.",
-   "Pendant la cuisson, badigeonner le poulet du reste de marinade à l'aide d'un pinceau, pour plus de saveur et de moelleux.",
+   "Porter le reste de marinade à gros bouillons dans une petite casserole. Pendant la cuisson, en badigeonner le poulet à l’aide d’un pinceau, pour plus de saveur et de moelleux.",
    "Une fois le poulet cuit, le retirer du gril et le laisser reposer quelques minutes.",
    "Garnir le dajaj mashwi de persil ou de coriandre frais hachés et le servir accompagné de quartiers de citron."
   ],
@@ -9163,7 +9163,7 @@
    "Mettre les pigeons nettoyés et vidés dans la marinade, en veillant à les enrober uniformément. Masser les pigeons avec la marinade pour bien les assaisonner.",
    "Couvrir le saladier de film alimentaire et laisser mariner les pigeons au réfrigérateur au moins 2 heures ou toute une nuit, pour que les saveurs pénètrent la viande.",
    "Préchauffer le gril ou le barbecue à feu moyen à vif.",
-   "Sortir les pigeons de la marinade et les secouer pour retirer l'excédent. Garder la marinade pour arroser.",
+   "Sortir les pigeons de la marinade et les secouer pour retirer l'excédent. Porter la marinade à gros bouillons dans une petite casserole avant de l’utiliser pour arroser.",
    "Poser les pigeons sur le gril et cuire environ 6–8 minutes de chaque côté, ou jusqu'à ce qu'ils soient cuits à cœur et bien dorés, en les arrosant de temps en temps avec la marinade réservée. S'assurer que la température interne des pigeons atteint la température sûre de 165°F (74°C), pour qu'ils soient bien cuits.",
    "Une fois cuits, transférer les pigeons grillés sur un plat de service et les laisser reposer quelques minutes avant de servir.",
    "Servir bien chaud en plat principal, garni d'herbes fraîches et accompagné de garnitures égyptiennes traditionnelles comme du riz ou du pain."
@@ -9233,7 +9233,7 @@
    "Placer le gigot d'agneau dans un plat à rôtir et le frotter généreusement de marinade sur toute sa surface, en veillant à ce qu'il soit uniformément enrobé.",
    "Couvrir le plat à rôtir de papier d'aluminium et laisser mariner l'agneau au réfrigérateur au moins 2 heures, ou toute la nuit pour un maximum de saveur.",
    "Sortir le plat à rôtir du réfrigérateur et laisser l'agneau revenir à température ambiante environ 30 minutes avant de le rôtir.",
-   "Placer le plat à rôtir dans le four préchauffé et rôtir l'agneau environ 25 minutes par livre (ou 55 minutes par kilogramme) pour une cuisson rosée. Utiliser un thermomètre à viande pour vérifier la température interne de l'agneau. Il doit indiquer environ 60°C (140°F) pour une cuisson rosée. Pendant la cuisson, arroser l'agneau de temps en temps de son jus pour qu'il reste moelleux et savoureux.",
+   "Placer le plat à rôtir dans le four préchauffé et rôtir l'agneau environ 25 minutes par livre (ou 55 minutes par kilogramme). Utiliser un thermomètre à viande pour vérifier la température interne de l'agneau. Il doit indiquer au moins 63°C (145°F). Pendant la cuisson, arroser l'agneau de temps en temps de son jus pour qu'il reste moelleux et savoureux.",
    "Une fois l'agneau à la cuisson désirée, le sortir du four et le couvrir de papier d'aluminium sans serrer. Le laisser reposer environ 15–20 minutes pour que les jus se répartissent et que l'agneau s'attendrisse.",
    "Découper l'agneau rôti en tranches et le servir chaud comme plat principal du repas."
   ],
@@ -9972,7 +9972,7 @@
    "Si nécessaire, ajouter de l'huile dans la seconde poêle et y cuire les œufs « au plat ». Déposer les œufs sur les tortillas et napper de sauce ranchero."
   ],
   "6b2ac61ad8033ba9c5970f39": [
-   "Laver les morceaux de poulet.",
+   "Éponger les morceaux de poulet avec du papier absorbant.",
    "Au robot culinaire ou au mortier et au pilon, broyer l'ail, le gingembre, les noix de kemiri (noix de bancoule), le curcuma, le galanga, les piments forts et le terasi (pâte de crevettes) jusqu'à obtenir une pâte (bumbu).",
    "Dans un wok ou une poêle, cuire la pâte à feu moyen pendant 1 minute.",
    "Ajouter les morceaux de poulet dans le wok et les faire dorer.",
@@ -10222,7 +10222,7 @@
    "Mettre le millet dans un grand saladier et le couvrir d'une grande quantité d'eau fraîche et propre. Laisser tremper 1–2 jours pour qu'il fermente légèrement, en changeant l'eau chaque jour pour éviter qu'il ne se gâte.",
    "Rincer et égoutter le millet, puis le broyer en une pâte lisse avec les 2 tasses d'eau, au mixeur ou avec un autre ustensile adapté.",
    "À l'aide d'une passoire fine ou d'une étamine, filtrer la pâte pour retirer le son. Jeter le son et garder le mélange liquide d'amidon (appelé base de koko).",
-   "Verser la base de koko, la potasse, le gingembre et les clous de girofle dans une casserole à feu moyen. En remuant sans arrêt pour éviter les grumeaux, cuire jusqu'à ce que le mélange épaississe en une bouillie lisse. Retirer du feu quand la consistance est crémeuse.",
+   "Verser la base de koko, la potasse alimentaire, le gingembre et les clous de girofle dans une casserole à feu moyen. En remuant sans arrêt pour éviter les grumeaux, cuire jusqu'à ce que le mélange épaississe en une bouillie lisse. Retirer du feu quand la consistance est crémeuse.",
    "Si on le souhaite, ajouter du sucre ou du lait selon le goût avant de servir.",
    "Kosai :",
    "Couvrir les haricots à œil noir (cornilles) d'eau fraîche et les faire tremper 4–12 heures. Égoutter et retirer la peau des haricots.",
@@ -10703,7 +10703,7 @@
    "Au moins une heure avant de servir, préparer une marinade avec l'huile, le vinaigre ou le jus de citron vert, les feuilles d'estragon, le sel et le poivre dans un récipient plat. Verser sur les steaks de thon et les retourner pour que tous les morceaux soient bien enrobés. Couvrir de film alimentaire et réfrigérer jusqu'au moment de griller.",
    "Vaporiser un gril propre ou une plaque à griller de spray de cuisson antiadhésif.",
    "Égoutter le thon et réserver l'excédent de marinade. Griller le thon environ 4 minutes de chaque côté ou jusqu'à ce qu'il soit bien grillé à l'extérieur et encore un peu rose au milieu.",
-   "Déposer les steaks dans des assiettes individuelles et verser la marinade sur le thon grillé.",
+   "Porter la marinade réservée à gros bouillons. Déposer les steaks dans des assiettes individuelles et verser la marinade sur le thon grillé.",
    "Servir avec des légumes à la vapeur, du riz à la vapeur ou une salade d'épinards.",
    "Italien : Livre de cuisine/Recettes/Darne de thon marinée",
    "Français : Livre de cuisine/Thon grillé à la méditerranéenne"
@@ -11111,7 +11111,7 @@
    "Tamiser la farine d'okpa dans un grand saladier et y mélanger les cubes de bouillon écrasés et le sel. Ajouter l'huile de palme et bien mélanger avec une cuillère en bois.",
    "Commencer à ajouter l'eau tiède à la farine d'okpa, en mélangeant très bien jusqu'à ce qu'il n'y ait plus de grumeaux. Une fois les grumeaux éliminés, ajouter assez d'eau tiède pour que l'okpa ne soit pas dur comme de la pierre une fois cuit.",
    "Incorporer le piment habanero en tranches et rectifier l'assaisonnement selon besoin.",
-   "Verser un peu de préparation à l'okpa dans du nylon transparent ou des feuilles de bananier, sans trop en mettre, et bien les attacher pour les fermer.",
+   "Verser un peu de préparation à l'okpa dans des sachets alimentaires résistants à la chaleur ou des feuilles de bananier, sans trop en mettre, et bien les attacher pour les fermer.",
    "Faire bouillir de l'eau sur le feu dans une grande marmite. S'assurer que l'eau bout avant d'y mettre l'okpa.",
    "Faire bouillir l'okpa pendant environ 1 heure avant de le vérifier. L'okpa est solide lorsqu'il est complètement cuit.",
    "Servir avec de la custard, du porridge d'avoine ou du pap (bouillie de maïs)."
@@ -11167,7 +11167,7 @@
    "Garnir de graines de sésame grillées, si désiré."
   ],
   "6b2ac61ad8033ba9c5970fae": [
-   "Laver les ailes de dinde et les mettre dans une marmite avec 1 oignon, l'ail, le gingembre, le cube de bouillon et le thym. Couvrir d'eau et porter à frémissement.",
+   "Mettre les ailes de dinde dans une marmite avec 1 oignon, l'ail, le gingembre, le cube de bouillon et le thym. Couvrir d'eau et porter à frémissement.",
    "Cuire jusqu'à évaporation de l'eau, puis passer au four à 200°C.",
    "Mixer le poivron et le reste d'oignon jusqu'à obtenir une pâte lisse.",
    "Chauffer un peu d'huile végétale dans une casserole. Ajouter la pâte de poivron et laisser mijoter jusqu'à ce qu'elle épaississe et perde son goût de cru. Saler.",
@@ -11568,7 +11568,7 @@
    "Mettre la dinde dans le four préchauffé et la rôtir environ 30 minutes.",
    "Sortir la dinde du four et couvrir la poitrine d'une tente de papier d'aluminium, sans serrer : cela évitera que le blanc ne cuise trop et ne se dessèche.",
    "Baisser la température à 350°F (176.7°C) et remettre la dinde au four.",
-   "Poursuivre le rôtissage environ 2¾–3 heures pour une dinde de 16–18 livres (7–8 kg), en l'arrosant régulièrement et en vérifiant la température interne avec un thermomètre à sonde à lecture instantanée. La poitrine doit atteindre au minimum 161°F (71.67°C) avant de sortir la dinde du four. La cuisse sera idéalement à environ 180°F (82.2°C) à ce moment-là.",
+   "Poursuivre le rôtissage environ 2¾–3 heures pour une dinde de 16–18 livres (7–8 kg), en l'arrosant régulièrement et en vérifiant la température interne avec un thermomètre à sonde à lecture instantanée. La poitrine doit atteindre au minimum 165°F (73.9°C) avant de sortir la dinde du four. La cuisse sera idéalement à environ 180°F (82.2°C) à ce moment-là.",
    "Sortir la dinde du four et la laisser reposer 15–20 minutes avant de la découper.",
    "Notes, astuces et variantes :",
    "Cette recette est prévue pour une dinde de 16 livres. Il faut environ 2 jours pour préparer la dinde. Le premier jour est consacré aux préparatifs et au saumurage, le deuxième à la cuisson.",
@@ -11726,7 +11726,7 @@
   "6b2ac61ad8033ba9c5970fe0": [
    "Riz :",
    "Bien mélanger tous les ingrédients dans un grand plat de cuisson en Pyrex.",
-   "Laisser reposer une journée au soleil (c'est ce qu'on appelle orear).",
+   "Couvrir et laisser au réfrigérateur toute la nuit. (Traditionnellement, on le laisse une journée au soleil, ce qu'on appelle orear, mais ce n'est pas sûr.)",
    "Montage :",
    "Poser 1 feuille de chou sur un plan de travail propre.",
    "Étaler ⅛ tasse du mélange de riz sur la feuille de chou.",
@@ -12785,8 +12785,8 @@
    "Ajouter l'huile d'olive, puis incorporer petit à petit assez d'eau en pétrissant pour former une pâte. Pétrir pendant 10 minutes.",
    "Diviser la pâte en boules et les laisser reposer une heure, jusqu'à ce qu'elles aient levé.",
    "Saupoudrer de farine un plan de travail plat et étaler les boules de pâte en galettes plates et rondes.",
-   "Préchauffer à 200°C (400°F) un four contenant un lit de galets de plage lisses. On peut aussi placer les galets sur une plaque ou dans un plat au four.",
-   "Poser la pâte plate sur les galets et cuire pendant environ 8 minutes, jusqu'à ce que des bulles se forment.",
+   "Préchauffer à 200°C (400°F) un four contenant un lit de pierres vendues pour la cuisson au four. Ne jamais utiliser de galets de plage ou de rivière : ils peuvent éclater à la chaleur. On peut aussi placer les pierres sur une plaque ou dans un plat au four.",
+   "Poser la pâte plate sur les pierres et cuire pendant environ 8 minutes, jusqu'à ce que des bulles se forment.",
    "Servir chaud."
   ],
   "6b2ac61ad8033ba9c5971047": [
@@ -12795,7 +12795,7 @@
    "Ajouter le riz rincé dans la casserole d'eau bouillante.",
    "Laisser mijoter le riz jusqu'à ce que l'eau soit absorbée et que le riz soit tendre et collant. Si le riz n'est pas tendre lorsqu'il n'y a plus d'eau, en rajouter selon besoin.",
    "Avec la spatule, bien écraser le riz tendre jusqu'à ce qu'il forme une pâte souple.",
-   "Mouler dans le récipient souhaité et laisser prendre sa forme, ou envelopper dans du nylon",
+   "Mouler dans le récipient souhaité et laisser prendre sa forme, ou envelopper dans un film alimentaire résistant à la chaleur",
    "Servir chaud avec la soupe de votre choix."
   ],
   "6b2ac61ad8033ba9c5971048": [
@@ -13096,7 +13096,7 @@
    "Servir les œufs avec l'igname."
   ],
   "6b2ac61ad8033ba9c5971068": [
-   "Laver le poulet et l'éponger avec du papier absorbant.",
+   "Éponger le poulet avec du papier absorbant.",
    "Mettre le poulet dans un grand saladier avec l'ail, les oignons, la moutarde de Dijon, le jus de citron, le sel, le bouillon en poudre, le piment de Cayenne et le paprika fumé. Bien mélanger et laisser mariner au réfrigérateur pendant 2–12 heures.",
    "Sortir le poulet de la marinade et en racler la marinade et les oignons. Réserver la marinade.",
    "Chauffer l'huile d'olive dans une grande cocotte en fonte à feu moyen et y mettre le poulet. Le faire dorer des deux côtés pendant 5 minutes. Retirer le poulet et le réserver.",
@@ -13533,10 +13533,10 @@
    "Dès qu'un peu de jus s'accumule au fond de la marmite, ajouter le sucre et remuer jusqu'à ce qu'il ne soit plus visible.",
    "Laisser la marmite à feu doux environ une demi-heure, en remuant souvent, en particulier au fond, qui sinon brûle très facilement.",
    "Si des morceaux de fruits sont encore visibles, on peut les mixer.",
-   "Verser la confiture bouillante dans des bocaux en verre et les fermer immédiatement.",
-   "Il faut maintenant faire bouillir les bocaux au bain-marie pendant au moins 2 heures.",
-   "Cela est nécessaire pour inactiver les spores botuliques éventuellement présentes dans les fruits, qui pourraient sinon produire des toxines mortelles.",
-   "Après l'ébullition et le refroidissement, le vide se fera dans les bocaux en quelques minutes : la confiture pourra alors se conserver de nombreux mois."
+   "Verser la confiture chaude dans des bocaux en verre propres, les fermer et laisser refroidir.",
+   "Mettre les bocaux au réfrigérateur dans les 2 heures.",
+   "Ne pas conserver cette confiture à température ambiante : certains fruits, comme la figue, le melon et la banane, sont peu acides, et faire bouillir les bocaux ne protège pas de façon fiable contre le botulisme.",
+   "La consommer dans les 3 semaines, ou la congeler pour la garder plus longtemps."
   ],
   "6b2ac61ad8033ba9c5971091": [
    "Couper l'oignon en petits morceaux et la pancetta en cubes d'environ 1 cm de côté.",
@@ -13757,11 +13757,11 @@
    "Au bout de deux heures environ, les lamelles d'oignon doivent être plongées dans une sorte de sirop.",
    "Mettre la marmite à feu doux et faire bouillir environ 30 minutes.",
    "Le sirop réduira un peu et deviendra plus liquide, mais il épaissira en refroidissant.",
-   "Verser la confiture bouillante dans des bocaux en verre et les fermer immédiatement.",
-   "Faire bouillir les bocaux pendant au moins encore 2 heures au bain-marie.",
-   "Cela est nécessaire pour inactiver les micro-organismes qui pourraient sinon faire pourrir la confiture ou en faire un poison mortel en quelques mois.",
-   "Après l'ébullition et le refroidissement, le vide se fera dans les bocaux.",
-   "La confiture peut se conserver plusieurs mois."
+   "Verser la confiture chaude dans des bocaux en verre propres, les fermer et laisser refroidir.",
+   "Mettre les bocaux au réfrigérateur dans les 2 heures.",
+   "Ne pas conserver cette confiture à température ambiante : l'oignon est peu acide, et faire bouillir les bocaux ne protège pas de façon fiable contre le botulisme.",
+   "La consommer dans la semaine (1 semaine maximum).",
+   "Pour la garder plus longtemps, la congeler."
   ],
   "6b2ac61ad8033ba9c59710a6": [
    "Préchauffer le four à température maximale.",
@@ -13774,7 +13774,7 @@
    "Placer au milieu du four et cuire 15-20 minutes."
   ],
   "6b2ac61ad8033ba9c59710a7": [
-   "Rincer les filets de poulet.",
+   "Sortir les filets de poulet de leur emballage. Il n'est pas nécessaire de les rincer.",
    "Retirer l'excès d'humidité des filets en les tamponnant avec du papier absorbant.",
    "Si les filets sont trop épais, les couper en deux.",
    "Dans un petit récipient, verser assez de farine et y mélanger le paprika, l'ail en poudre,",
@@ -13978,7 +13978,7 @@
    "Mettre dans la casserole les œufs, une cuillère à café de sucre, deux cuillères à soupe de sel et toutes les épices (sauf le vinaigre et l'ail), porter à ébullition et cuire sept minutes.",
    "Retirer les œufs de la casserole à l'aide d'une cuillère et en fêler la coquille tout autour. Ne pas retirer la coquille !",
    "Placer les œufs et l'ail dans un bocal, le remplir de l'eau épicée et ajouter le vinaigre. Ajouter de l'eau au besoin pour que les œufs soient recouverts.",
-   "Laisser reposer au moins trois jours et au plus deux semaines à température ambiante ou légèrement en dessous."
+   "Fermer le bocal et le mettre au réfrigérateur dans les 2 heures. Y laisser reposer les œufs au moins trois jours et les consommer dans les sept jours suivant leur préparation. Ne jamais les conserver à température ambiante."
   ],
   "6b2ac61ad8033ba9c59710ba": [
    "Préparatifs (la veille)",
@@ -14141,10 +14141,10 @@
    "Mettre la pancetta (poitrine de porc) ou le bacon (4 oz) dans le robot. Mixer par quelques impulsions avant d'ajouter le mélange d'ail et de romarin. Mixer jusqu'à obtenir une pâte lisse.",
    "Saler et poivrer les deux faces du rôti avant de le poser côté gras vers le bas, puis y étaler la pâte en laissant un espace d'environ 2 pouces sur un côté.",
    "Rouler bien serré vers l'espace de 2 pouces et maintenir le rouleau avec de la ficelle de boucher. Faire un nœud environ tous les pouces.",
-   "Cuire au four à 275°F (135°C) pendant 2 heures ou jusqu'à ce que la température interne atteigne 135°F (57°C) dans la partie la plus épaisse.",
+   "Cuire au four à 275°F (135°C) jusqu'à ce que la température interne atteigne 145°F (63°C) dans la partie la plus épaisse, environ 2 heures ou un peu plus.",
    "Verser de l'huile d'olive dans une poêle en fonte et chauffer à feu vif jusqu'à ce qu'elle soit brûlante. Couper le citron restant en deux. Faire dorer le rôti de porc sur toutes ses faces ainsi que le citron, à l'aide d'une pince.",
    "Presser le citron dans l'huile réservée de la préparation à l'ail et au romarin. Ajouter du persil fraîchement haché. Fouetter à la fourchette jusqu'à émulsion. Saler et poivrer.",
-   "Couper le rôti en tranches de ½ pouce d'épaisseur et les napper de vinaigrette au citron et aux herbes.",
+   "Laisser reposer le rôti au moins 3 minutes. Couper le rôti en tranches de ½ pouce d'épaisseur et les napper de vinaigrette au citron et aux herbes.",
    "Une remarque sur l'exigence envers les ingrédients",
    "Si je précise que les ingrédients doivent être frais, l'huile d'olive de grande qualité, le sel casher et le poivre fraîchement moulu, ce n'est pas par snobisme de riche, mais parce que cela compte vraiment. L'huile d'olive est l'une des saveurs principales de ce plat, qui sera nettement moins bon si l'on lésine dessus. Quant aux herbes, surtout le romarin, elles n'ont pas du tout le même goût séchées que fraîches."
   ],
