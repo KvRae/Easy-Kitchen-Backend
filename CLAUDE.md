@@ -62,3 +62,9 @@ Trust `.env.example` over `README.md`: the README lists variable names the code 
 - `/api/ai/*` needs a signed-in account with a confirmed email or a Google account (`middleware/ai-access.ts`). Requests count toward the device and the account, whichever runs out first (`services/aiUsage.ts`).
 - Older app versions can still use `/api/register` and the AI without an account until `LEGACY_APPS_UNTIL`. Remove that code once the day has passed.
 - All daily counters are in one collection (`services/counters.ts`), with ids and addresses stored as keyed hashes.
+
+## Recipe translations
+
+- The catalogue in the database is English. `translations/fr.json` and `translations/ar.json` hold the translated texts, which `GET /api/translations/:language` sends (compressed, with an ETag; the app keeps a copy).
+- `meals`, `ingredients`, `areas` and `categories` are keyed by the English text in lower case; `steps` by recipe id, with exactly as many steps as the app splits the English instructions into. Measures have `#` in place of each number, in the same order, and must start with `#` when the English does. `test/translations.test.ts` checks this.
+- Changing an English text in the database loses its translation until the file has the new key. Missing texts show in English.

@@ -10,6 +10,7 @@ import commentRouter from './routes/comments'
 import foodRouter from './routes/foods'
 import ingredientRouter from './routes/ingredients'
 import recetteRouter from './routes/recettes'
+import translationRouter from './routes/translations'
 import userRouter from './routes/users'
 import { specs, swaggerUi } from './swagger'
 
@@ -92,6 +93,8 @@ app.use('/api/comments', commentRouter)
 app.use('/api/areas', areaRouter)
 
 app.use('/api/ai', aiRouter)
+
+app.use('/api/translations', translationRouter)
 
 app.use(errorHandler.notFound)
 app.use(errorHandler.errorHandler)
