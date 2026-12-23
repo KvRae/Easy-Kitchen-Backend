@@ -14,8 +14,18 @@ const router = Router();
  * @swagger
  * /api/food:
  *   get:
- *     summary: Get all food items
+ *     summary: Get all food items, or one page of them
+ *     description: >
+ *       Without parameters the whole list is sent. Send its ETag back in If-None-Match to get a 304 when nothing changed.
+ *       A page also has the number of recipes in the X-Total-Count header.
  *     tags: [Foods]
+ *     parameters:
+ *       - in: query
+ *         name: page
+ *         schema: { type: integer, minimum: 1, default: 1 }
+ *       - in: query
+ *         name: limit
+ *         schema: { type: integer, minimum: 1, maximum: 100, default: 40 }
  *     responses:
  *       200:
  *         description: List of all food items

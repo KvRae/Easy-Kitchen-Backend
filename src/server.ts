@@ -2,6 +2,7 @@ import 'dotenv/config'
 import mongoose from 'mongoose'
 import app from './app'
 import { jwtSecret, requiredEnv } from './config'
+import { getCatalogue } from './services/catalogue'
 
 function start() {
   const databaseUrl = requiredEnv('DATABASE_URL')
@@ -12,7 +13,11 @@ function start() {
   mongoose.set('useCreateIndex', true)
   mongoose.set('useFindAndModify', false)
   mongoose.connection.on('error', (error) => console.error(error))
-  mongoose.connection.once('open', () => console.log('Connected to Database'))
+  mongoose.connection.once('open', () => {
+    console.log('Connected to Database')
+    // Have the recipes ready for the first request
+    getCatalogue().catch((error) => console.error('Could not load the recipes:', error.message))
+  })
   // Mongoose does not retry the first connection, so exit and let the host restart the server.
   // The error itself is logged by the handler above.
   mongoose.connect(databaseUrl, { useNewUrlParser: true, useUnifiedTopology: true })
