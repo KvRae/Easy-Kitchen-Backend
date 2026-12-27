@@ -61,7 +61,7 @@ export function readPartial(value: unknown): RecipeDraft {
 export async function fillRecipe(draft: RecipeDraft, language: string): Promise<RecipeDraft> {
     const filled = readPartial(JSON.parse(await generate({
         system: SYSTEM,
-        parts: [{ text: `Write in ${LANGUAGES[language] ?? 'English'}. What they have so far:\n${JSON.stringify(draft)}` }],
+        parts: [{ text: `Write in ${LANGUAGES[language] ?? 'English'}, with correct spelling and every accent. What they have so far:\n${JSON.stringify(draft)}` }],
         config: { responseMimeType: 'application/json', temperature: 0.3, maxOutputTokens: 4000, responseSchema: SCHEMA }
     })))
     if (!filled.ingredients.length || !filled.steps.length) throw new GeminiError('blocked', 'not a dish')

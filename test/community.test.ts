@@ -138,6 +138,34 @@ test('neither the email nor the name of the author goes to Gemini, and the recip
     assert.match(asked[0].text, /reason in French/)
 })
 
+test('new measures, cuisines and changed names are translated too', async () => {
+    const ingredients = [{ name: 'Eggs', measure: '4 wobbly ones' }, { name: 'Tomatoes', measure: '1 1/2 mystery scoops' }]
+    review = () => says({
+        approved: true, reason: '', recipe: {
+            ...RECIPE, area: 'Atlantean', ingredients,
+            // The second one changed the number, so it can't be used
+            fr: { ...RECIPE.fr, area: 'Atlante', measures: ['4 bancales', '2 louches mystère'] },
+            ar: { ...RECIPE.ar, measures: ['4'] }
+        }
+    })
+    const name = RECIPE.name.toLowerCase()
+    await share(author)
+    await reviewWaiting()
+    await share(others[0], { ...DRAFT, name: 'encore une chakchouka' })
+    await reviewWaiting()
+    forgetTranslations()
+    const fr = (await request(app).get('/api/translations/fr').expect(200)).body
+    assert.equal(fr.areas.atlantean, 'Atlante')
+    assert.equal(fr.measures['# wobbly ones'], '# bancales')
+    assert.ok(!('# mystery scoops' in fr.measures))
+    assert.equal(fr.meals[name], RECIPE.fr.name)
+    const other = Object.keys(fr.meals).find((key) => key.startsWith(`${name} by `))!
+    assert.ok(fr.meals[other].startsWith(`${RECIPE.fr.name} – `))
+    const ar = (await request(app).get('/api/translations/ar').expect(200)).body
+    assert.ok(!('atlantean' in ar.areas) && !('# wobbly ones' in ar.measures))
+    assert.equal(ar.meals[name], RECIPE.ar.name)
+})
+
 test('the translations have the recipe while it is published', async () => {
     const id = await published()
     const { body } = await request(app).get('/api/translations/fr').expect(200)
