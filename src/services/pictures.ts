@@ -117,7 +117,25 @@ const searchOpenverse = async (dish: string): Promise<Candidate[]> =>
         q: dish, license: 'by,by-sa,cc0,pdm', source: 'wikimedia,flickr', extension: 'jpg', page_size: '10', mature: 'false'
     })}`)).results ?? []).map(fromOpenverse).filter((picture): picture is Candidate => picture !== null)
 
-export async function searchPictures(dish: string): Promise<Candidate[]> {
+const MAX_SEARCHES = 3
+
+/** What to search, best first. "Bsissa with Walnuts" finds nothing where "Bsissa" does. */
+export function pictureSearches(...names: string[]): string[] {
+    const tidy = names.map((name) => name.trim().toLowerCase())
+    const short = tidy.map((name) => name.split(/\s+(?:with|and|in|on|avec|et|aux?|à)\s+|[,(&]/)[0].trim())
+    return [...new Set([tidy[0], ...short])].filter((name) => name.length > 2).slice(0, MAX_SEARCHES)
+}
+
+/** Pictures for the first of the searches that has any. */
+export async function searchPictures(searches: string[]): Promise<Candidate[]> {
+    for (const search of searches) {
+        const found = await searchOnce(search)
+        if (found.length) return found
+    }
+    return []
+}
+
+async function searchOnce(dish: string): Promise<Candidate[]> {
     let found: Candidate[] = []
     try {
         found = await searchCommons(dish)
@@ -149,8 +167,9 @@ export async function choosePicture(dish: string, ingredients: string[], candida
             ...loaded.map(({ part }) => part),
             {
                 text: `These are ${loaded.length} photos, numbered from 1. Choose the one for the recipe ${JSON.stringify(dish)}, `
-                    + `made with ${JSON.stringify(ingredients)}. It must clearly show this finished dish, look appetising, and have no `
-                    + 'recognisable people, text, logo or watermark. Among those that fit, take the most beautiful one. '
+                    + `made with ${JSON.stringify(ingredients)}. It must clearly show this dish, look appetising, and have no `
+                    + 'recognisable people, logo, watermark or large text. A garnish or side ingredient may be missing. '
+                    + 'Among those that fit, take the most beautiful one. '
                     + 'Answer 0 when none fits: a wrong picture is worse than none.'
             }
         ],

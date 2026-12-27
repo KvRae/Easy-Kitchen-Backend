@@ -56,8 +56,11 @@ export interface CommunityRecipeDocument extends Document<Types.ObjectId> {
     note?: string
     reviewed?: ReviewedRecipe
     picture?: RecipePicture
-    /** Found, or not searched any more. A recipe is published before that, with the app's own drawing. */
-    pictureDone: boolean
+    /**
+     * Not searched any more. A recipe is published before that, with the app's own drawing. Recipes from before this field
+     * (it was pictureDone) that have no picture are searched once more.
+     */
+    pictureSearched?: boolean
     pictureTries: number
     /** Unusable answers from the AI. */
     reviewTries: number
@@ -74,7 +77,7 @@ const schema = new Schema<CommunityRecipeDocument>({
     note: String,
     reviewed: Schema.Types.Mixed,
     picture: Schema.Types.Mixed,
-    pictureDone: { type: Boolean, default: false },
+    pictureSearched: Boolean,
     pictureTries: { type: Number, default: 0 },
     reviewTries: { type: Number, default: 0 },
     nextTryAt: { type: Date, default: () => new Date() }
