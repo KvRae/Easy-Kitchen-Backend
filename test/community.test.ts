@@ -9,6 +9,7 @@ import { UsageCounter } from '../src/models/usageCounter'
 import { User } from '../src/models/user'
 import { forgetCatalogue } from '../src/services/catalogue'
 import { publicName, reviewWaiting } from '../src/services/community'
+import { pictureSearches } from '../src/services/pictures'
 import { readReview } from '../src/services/recipeReview'
 import { forgetTranslations } from '../src/services/translations'
 
@@ -40,7 +41,7 @@ const photo = (name: string, license = 'CC BY 2.0', width = 2000) => ({
 type Answer = { status?: number, body: unknown }
 let review: () => Answer
 let choose: () => Answer
-let commons: () => Answer
+let commons: (search: string) => Answer
 let openverse: () => Answer
 let asked: { system?: string, text: string }[] = []
 
@@ -57,7 +58,7 @@ before(async () => {
             asked.push({ system: systemInstruction?.parts[0].text, text: parts[parts.length - 1].text })
             return send(systemInstruction ? review() : choose())
         }
-        if (url.startsWith('https://commons.wikimedia.org')) return send(commons())
+        if (url.startsWith('https://commons.wikimedia.org')) return send(commons(new URL(url).searchParams.get('gsrsearch')!))
         if (url.startsWith('https://api.openverse.org/v1/images/?')) return send(openverse())
         if (url.startsWith('https://thumb.example.org')) return new Response(JPEG)
         if (url.startsWith('https://thumb.wikimedia.org')) return new Response(JPEG)
@@ -230,6 +231,37 @@ test('a recipe is shown at once when no picture can be searched, and gets one la
     await CommunityRecipe.updateMany({}, { nextTryAt: new Date(0) })
     await reviewWaiting()
     assert.equal(asked.length, 2)
+})
+
+test('a shorter name is searched when the full one finds no picture', async () => {
+    const searched: string[] = []
+    commons = (search) => {
+        searched.push(search.replace(' filetype:bitmap', ''))
+        return { body: search.startsWith('bsissa filetype') ? { query: { pages: [photo('Bsissa.jpg')] } } : {} }
+    }
+    review = () => says({ approved: true, reason: '', recipe: { ...RECIPE, name: 'Bsissa with Walnuts', photoSearch: 'Bsissa with walnuts' } })
+    await published()
+    assert.deepEqual(searched, ['bsissa with walnuts', 'bsissa'])
+    assert.match((await catalogue())[0].strMealThumb, /Bsissa\.jpg$/)
+    assert.deepEqual(pictureSearches('shakshuka', 'My Shakshuka', 'chakchouka de ma mère'), ['shakshuka', 'my shakshuka', 'chakchouka de ma mère'])
+})
+
+test('recipes left without a picture by an older version are searched again, once', async () => {
+    commons = () => ({ body: {} })
+    const id = await published()
+    await CommunityRecipe.collection.updateOne({}, { $unset: { pictureSearched: 1 }, $set: { pictureDone: true } })
+    commons = () => ({ body: { query: { pages: [photo('Good.jpg')] } } })
+    asked = []
+    // The time of the next try is a few minutes after the last one
+    await CommunityRecipe.updateMany({}, { nextTryAt: new Date(0) })
+    await reviewWaiting()
+    await CommunityRecipe.updateMany({}, { nextTryAt: new Date(0) })
+    await reviewWaiting()
+    const [recipe] = await catalogue()
+    assert.equal(recipe._id, id)
+    assert.match(recipe.strMealThumb, /Good\.jpg$/)
+    // Only the choice of the picture: no second review
+    assert.equal(asked.length, 1)
 })
 
 test('without AI requests left no unchecked picture is shown', async () => {

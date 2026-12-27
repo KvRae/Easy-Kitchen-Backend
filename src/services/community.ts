@@ -6,7 +6,7 @@ import { User, UserDocument } from '../models/user'
 import { reserveReview } from './aiUsage'
 import { forgetCatalogue } from './catalogue'
 import { GeminiError, geminiConfigured } from './gemini'
-import { PictureSearchError, choosePicture, searchPictures } from './pictures'
+import { PictureSearchError, choosePicture, pictureSearches, searchPictures } from './pictures'
 import { ReviewError, reviewRecipe } from './recipeReview'
 import { forgetTranslations } from './translations'
 
@@ -129,11 +129,11 @@ export async function renameAuthor({ _id, username }: UserDocument) {
 }
 
 /** Adds a picture to a published recipe. False when there are no AI requests left today. */
-async function addPicture({ _id, reviewed, pictureTries }: CommunityRecipeDocument): Promise<boolean> {
+async function addPicture({ _id, draft, reviewed, pictureTries }: CommunityRecipeDocument): Promise<boolean> {
     const published = { _id, status: 'published' }
     const { photoSearch, name, ingredients } = reviewed!
     try {
-        const candidates = await searchPictures(photoSearch)
+        const candidates = await searchPictures(pictureSearches(photoSearch, name, draft.name))
         let picture: RecipePicture | null = null
         if (candidates.length) {
             // Nobody else looks at the picture before it is shown, so none is used without the AI
@@ -143,7 +143,7 @@ async function addPicture({ _id, reviewed, pictureTries }: CommunityRecipeDocume
             }
             picture = await choosePicture(name, ingredients.map((item) => item.name), candidates)
         }
-        const updated = await CommunityRecipe.findOneAndUpdate(published, { pictureDone: true, ...(picture ? { picture } : {}) }, { new: true })
+        const updated = await CommunityRecipe.findOneAndUpdate(published, { pictureSearched: true, ...(picture ? { picture } : {}) }, { new: true })
         if (!updated || !picture) return true
         const food = await Food.findById(_id)
         if (!food?.credit?.author) return true
@@ -155,7 +155,7 @@ async function addPicture({ _id, reviewed, pictureTries }: CommunityRecipeDocume
         console.error('Picture search failed:', error instanceof PictureSearchError || error instanceof GeminiError ? error.message : 'unusable answer')
         // The app has its own drawing for recipes without a picture. Waits longer each time: about ten days in all.
         await CommunityRecipe.updateOne(published, {
-            nextTryAt: later(RETRY_AFTER * 2 ** (pictureTries + 1)), $inc: { pictureTries: 1 }, pictureDone: pictureTries + 1 >= MAX_PICTURE_TRIES
+            nextTryAt: later(RETRY_AFTER * 2 ** (pictureTries + 1)), $inc: { pictureTries: 1 }, pictureSearched: pictureTries + 1 >= MAX_PICTURE_TRIES
         })
     }
     return true
@@ -206,7 +206,7 @@ async function reviewAll() {
     try {
         for (;;) {
             const shared = await CommunityRecipe.findOneAndUpdate(
-                { $or: [{ status: 'waiting' }, { status: 'published', pictureDone: false }], nextTryAt: { $lte: new Date() } },
+                { $or: [{ status: 'waiting' }, { status: 'published', picture: { $exists: false }, pictureSearched: { $ne: true } }], nextTryAt: { $lte: new Date() } },
                 { nextTryAt: later(REVIEW_TIME) },
                 { sort: { createdAt: 1 }, new: true }
             )
