@@ -12,6 +12,7 @@ import { isVerified } from '../services/accounts'
 import { hide, publicName, remove, restore, reviewWaiting } from '../services/community'
 import { giveBack, hidden, takeAll } from '../services/counters'
 import { sendEmail } from '../services/email'
+import { StorageError, cleanJpeg, deletePhotos, savePhoto, storageConfigured } from '../services/storage'
 import { MAX_INGREDIENTS, MAX_STEPS } from '../services/recipeReview'
 
 const REPORTS_PER_DAY = 10
@@ -51,9 +52,11 @@ function readDraft(body: Record<string, unknown>): RecipeDraft | string {
     }
 }
 
-const toAuthor = ({ _id, draft, status, note, picture, createdAt }: CommunityRecipeDocument) =>
+const toAuthor = ({ _id, draft, status, note, photoRefused, picture, createdAt }: CommunityRecipeDocument) =>
     // With what the author wrote, so that a refused recipe can be corrected and sent again
-    ({ id: _id, status, note: note ?? '', image: picture?.url ?? '', createdAt, ...draft })
+    ({ id: _id, status, note: note ?? '', image: picture?.url ?? '', photoRefused: photoRefused ?? false, createdAt, ...draft })
+
+const NO_PHOTOS = { error: 'Photos can\'t be stored right now. Try again later, or share the recipe without one.', code: 'photo_unavailable' }
 
 export const share: RequestHandler = async (req, res, next) => {
     const user = currentUser(req)
@@ -64,6 +67,9 @@ export const share: RequestHandler = async (req, res, next) => {
     }
     const draft = readDraft(req.body)
     if (typeof draft === 'string') return res.status(400).json({ error: draft, code: 'invalid' })
+    const jpeg = req.file ? cleanJpeg(req.file.buffer) : undefined
+    if (jpeg === null) return res.status(400).json({ error: 'photo must be a JPEG', code: 'invalid' })
+    if (jpeg && !storageConfigured()) return res.status(503).json(NO_PHOTOS)
     try {
         // The app didn't get the first answer, for example because the server was waking up
         const same = await CommunityRecipe.findOne({ author: user._id, draft, status: { $in: ['waiting', 'published'] } } as never)
@@ -71,15 +77,22 @@ export const share: RequestHandler = async (req, res, next) => {
         const counter = `${today()}|share|${user._id}`
         const { full } = await takeAll([{ key: counter, limit: setting('COMMUNITY_RECIPES_PER_DAY', 3), code: 'share_limit' }])
         if (full) return res.status(429).json({ error: 'You have shared enough recipes for today.', code: full })
+        let photo: string | undefined
         try {
+            photo = jpeg ? await savePhoto(jpeg) : undefined
             const shared = await CommunityRecipe.create({
-                author: user._id, draft, language: LANGUAGES.includes(req.body.language) ? req.body.language : 'en'
+                author: user._id, draft, ...(photo ? { photo } : {}), language: LANGUAGES.includes(req.body.language) ? req.body.language : 'en'
             } as never) as unknown as CommunityRecipeDocument
             // Takes up to a minute, so the author doesn't wait for it
             void reviewWaiting()
             return res.status(202).json({ recipe: toAuthor(shared) })
         } catch (error) {
             await giveBack([counter])
+            await deletePhotos(photo)
+            if (error instanceof StorageError) {
+                console.error('Could not save a photo:', error.message)
+                return res.status(503).json(NO_PHOTOS)
+            }
             throw error
         }
     } catch (error) {
@@ -175,10 +188,11 @@ export const moderatePage: RequestHandler = async (req, res, next) => {
     try {
         const shared = await CommunityRecipe.findById(req.params.id)
         if (!shared) return res.status(404).send(page('This recipe was removed', ''))
-        const { reviewed, draft, status } = shared
+        const { reviewed, draft, status, picture } = shared
         const recipe = reviewed ?? draft
         const button = status === 'published' ? ['hide', 'Hide this recipe'] : status === 'hidden' ? ['show', 'Show it again'] : null
         return res.send(page(escapeHtml(recipe.name), `<p>Status: <strong>${status}</strong></p>
+${picture ? `<img src="${escapeHtml(picture.url)}" alt="" style="max-width:100%;border-radius:12px;">` : ''}
 <ul>${recipe.ingredients.map((item) => `<li>${escapeHtml(`${item.measure} ${item.name}`)}</li>`).join('')}</ul>
 <ol>${recipe.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join('')}</ol>
 ${button ? `<form method="post"><button name="action" value="${button[0]}" style="padding:12px 20px;font-size:16px;">${button[1]}</button></form>` : ''}`))

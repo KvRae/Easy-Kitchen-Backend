@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import * as communityCtrl from '../controllers/CommunityController'
 import { requireAuth } from '../middleware/auth'
+import { recipeUpload } from '../middleware/upload'
 import { authLimiter } from '../middleware/rate-limits'
 
 const router = Router()
@@ -40,17 +41,26 @@ router.use(authLimiter())
  *               minutes: { type: integer, minimum: 1, maximum: 2880 }
  *               consent: { type: boolean, enum: [true], description: The user agreed that everyone can see the recipe with their name }
  *               language: { type: string, enum: [en, fr, ar], description: Language of the answer when the recipe is refused }
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             required: [recipe]
+ *             properties:
+ *               recipe: { type: string, description: The JSON above }
+ *               photo: { type: string, format: binary, description: The author's own photo of the dish. A JPEG of at most 1 MB }
  *     responses:
  *       202:
- *         description: "{ recipe: { id, status, note, image, createdAt, name, ingredients, steps, servings, minutes } }. status is waiting, published, rejected or hidden"
+ *         description: "{ recipe: { id, status, note, image, photoRefused, createdAt, name, ingredients, steps, servings, minutes } }. status is waiting, published, rejected or hidden"
  *       400:
  *         description: Something is missing or too long
  *       403:
  *         description: "The email isn't confirmed (code email_unverified)"
  *       429:
  *         description: "Too many recipes today (code share_limit)"
+ *       503:
+ *         description: "The photo can't be stored (code photo_unavailable). Sharing without a photo works"
  */
-router.post('/recipes', requireAuth, communityCtrl.share)
+router.post('/recipes', requireAuth, recipeUpload, communityCtrl.share)
 
 /**
  * @swagger

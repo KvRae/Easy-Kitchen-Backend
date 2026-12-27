@@ -30,6 +30,24 @@ export const imageUpload = (param: string): RequestHandler => {
         error instanceof Error ? res.status(400).json({ error: error.message }) : next(error))
 }
 
+// A recipe with the author's photo comes as a form: `recipe` holds the JSON and `photo` the JPEG. Without one it is plain JSON.
+export const recipeUpload: RequestHandler = (req, res, next) =>
+    multer({ storage: multer.memoryStorage(), limits: { fileSize: 1024 * 1024, files: 1, fields: 1, fieldSize: 100 * 1024 } })
+        .single('photo')(req, res, (error: unknown) => {
+            const refuse = (reason: string) => res.status(400).json({ error: reason, code: 'invalid' })
+            if (error instanceof multer.MulterError) return refuse(error.message)
+            if (error) return next(error)
+            if (!req.is('multipart/form-data')) return next()
+            try {
+                const recipe: unknown = JSON.parse(req.body.recipe)
+                if (!recipe || typeof recipe !== 'object') return refuse('recipe must be a JSON object')
+                req.body = recipe
+            } catch {
+                return refuse('recipe must be JSON')
+            }
+            return next()
+        })
+
 export const sendImage = (res: Response, folder: string, imageName: string) => {
     if (!FOLDER.test(folder) || path.basename(imageName) !== imageName || imageName.startsWith('.')) {
         return res.status(400).json({ error: 'Invalid image path' })
