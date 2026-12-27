@@ -41,7 +41,7 @@ router.use(authLimiter())
  *               language: { type: string, enum: [en, fr, ar], description: Language of the answer when the recipe is refused }
  *     responses:
  *       202:
- *         description: "{ recipe: { id, name, status, note, image, createdAt } }. status is waiting, published, rejected or hidden"
+ *         description: "{ recipe: { id, status, note, image, createdAt, name, ingredients, steps, servings, minutes } }. status is waiting, published, rejected or hidden"
  *       400:
  *         description: Something is missing or too long
  *       403:

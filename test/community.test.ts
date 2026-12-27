@@ -220,8 +220,10 @@ test('pictures that are not free, too small or do not show the dish are not used
 })
 
 test('two recipes with the same name are both kept', async () => {
-    await published()
-    await published()
+    for (const minutes of [10, 20]) {
+        await share(author, { ...DRAFT, minutes }).expect(202)
+        await reviewWaiting()
+    }
     await published(others[0])
     const names = (await catalogue()).map((recipe: { strMeal: string }) => recipe.strMeal)
     assert.equal(new Set(names).size, 3)
@@ -257,11 +259,19 @@ test('sharing needs a confirmed email, valid fields and respects the daily limit
         { ...DRAFT, steps: [''] }, { ...DRAFT, steps: [{ $gt: '' }] }, { ...DRAFT, servings: 0 }, { ...DRAFT, name: 'a'.repeat(81) }]) {
         await share(author, body).expect(400)
     }
-    for (let i = 0; i < 3; i++) await share().expect(202)
+    for (let i = 0; i < 3; i++) await share(author, { ...DRAFT, minutes: i + 1 }).expect(202)
     assert.equal((await share().expect(429)).body.code, 'share_limit')
     await User.updateOne({ _id: others[2].id }, { emailVerified: false })
     assert.equal((await share(others[2]).expect(403)).body.code, 'email_unverified')
     await User.updateOne({ _id: others[2].id }, { emailVerified: true })
+})
+
+test('sending the same recipe twice shares it once', async () => {
+    const id = await published()
+    assert.equal((await share().expect(202)).body.recipe.id, id)
+    const own = await mine()
+    assert.equal(own.length, 1)
+    assert.deepEqual([own[0].ingredients, own[0].steps, own[0].servings], [DRAFT.ingredients, DRAFT.steps, DRAFT.servings])
 })
 
 test('only the author can remove a recipe', async () => {

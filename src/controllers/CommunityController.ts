@@ -50,7 +50,8 @@ function readDraft(body: Record<string, unknown>): RecipeDraft | string {
 }
 
 const toAuthor = ({ _id, draft, status, note, picture, createdAt }: CommunityRecipeDocument) =>
-    ({ id: _id, name: draft.name, status, note: note ?? '', image: picture?.url ?? '', createdAt })
+    // With what the author wrote, so that a refused recipe can be corrected and sent again
+    ({ id: _id, status, note: note ?? '', image: picture?.url ?? '', createdAt, ...draft })
 
 export const share: RequestHandler = async (req, res, next) => {
     const user = currentUser(req)
@@ -58,6 +59,9 @@ export const share: RequestHandler = async (req, res, next) => {
     const draft = readDraft(req.body)
     if (typeof draft === 'string') return res.status(400).json({ error: draft, code: 'invalid' })
     try {
+        // The app didn't get the first answer, for example because the server was waking up
+        const same = await CommunityRecipe.findOne({ author: user._id, draft, status: { $in: ['waiting', 'published'] } } as never)
+        if (same) return res.status(202).json({ recipe: toAuthor(same) })
         const counter = `${today()}|share|${user._id}`
         const { full } = await takeAll([{ key: counter, limit: setting('COMMUNITY_RECIPES_PER_DAY', 3), code: 'share_limit' }])
         if (full) return res.status(429).json({ error: 'You have shared enough recipes for today.', code: full })
