@@ -73,6 +73,7 @@ Trust `.env.example` over `README.md`: the README lists variable names the code 
 
 - `nutrition/recipes.json` holds calories, protein, carbs, fat, fibre and sugar per serving by recipe id. `services/nutrition.ts` adds them to `info` (`info.nutrition`) when a recipe is sent, and replaces `caloriesPerServing` (and a few wrong `servings`), so the values in the database are only used for recipes missing from the file. `scripts/save-nutrition.ts` copies them into the database, so that it holds the same values; the file stays the source.
 - They are calculated from the ingredients with USDA SR Legacy data (public domain), by scripts kept outside this repo. Recipes without amounts for their main ingredients are left out on purpose: don't fill them with guesses.
+- Community recipes are calculated when they are sent, by `services/ingredientNutrition.ts`: the same rules, with the foods of `nutrition/foods.json` (written by those scripts, don't edit it by hand). One ingredient that isn't known, or an unclear amount that matters, or calories more than 2.5 times above or below the AI's estimate, means no result: the AI's estimate stays and there are no nutrients.
 
 ## Community recipes
 
