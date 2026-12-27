@@ -512,6 +512,41 @@ test('reports never remove a recipe that is not from the community', async () =>
     assert.ok(!mails[0].text.includes('/moderate/'))
 })
 
+test('the owner can delete a recipe and its photo for good, after confirming', async () => {
+    Object.assign(process.env, MEDIA)
+    const { body } = await shareWithPhoto().expect(202)
+    await reviewWaiting()
+    await report(others[0], body.recipe.id).expect(201)
+    const link = new URL(/http\S+\/moderate\/\S+/.exec(mails[0].text)![0])
+    const act = (action: string, path = link.pathname + link.search) => request(app).post(path).type('form').send({ action })
+    assert.match((await request(app).get(link.pathname + link.search).expect(200)).text, /value="delete"/)
+    assert.match((await act('delete').expect(200)).text, /can't be undone/)
+    await act('view').expect(200)
+    await act('delete-confirmed', `${link.pathname}?key=wrong`).expect(403)
+    assert.deepEqual([(await catalogue()).length, bucket.size], [1, 1])
+
+    await act('delete-confirmed').expect(200)
+    assert.deepEqual([await catalogue(), await mine(), bucket.size, await Report.countDocuments({})], [[], [], 0, 0])
+    await request(app).get(link.pathname + link.search).expect(404)
+})
+
+test('a request to remove a photo or recipe always reaches the owner, once', async () => {
+    const id = await published()
+    const removal = { reason: 'removal', details: 'I am in the photo' }
+    await report(others[0], id, { reason: 'picture' }, 'the-same-phone-of-both').expect(201)
+    await report(others[0], id, removal, 'the-same-phone-of-both').expect(201)
+    await report(others[0], id, removal, 'the-same-phone-of-both').expect(201)
+    assert.deepEqual(mails.map(({ text }) => text.includes('Asks to remove')), [false, true])
+    // From another account on that phone it is told too, but doesn't count toward hiding
+    await report(others[1], id, removal, 'the-same-phone-of-both').expect(201)
+    assert.equal(mails.length, 3)
+    assert.equal(await Report.countDocuments({}), 1)
+})
+
+test('the address that the app opens to wake the server answers', async () => {
+    assert.equal((await request(app).get('/api/').expect(200)).body.status, 'OK')
+})
+
 test('a new username is shown on the recipes, and deleting the account removes them', async () => {
     const user = await signUp()
     await published(user)

@@ -137,17 +137,20 @@ export const report: RequestHandler = async (req, res, next) => {
     try {
         const food = await Food.findById(id)
         if (!food) return res.status(404).json({ error: 'Recipe not found' })
-        // Someone who changes their report doesn't count again or send another email
-        if (await Report.findOneAndUpdate({ recipe: id, user: user._id } as never, { reason, details })) return thank()
+        // Someone who changes their report doesn't count again or send another email, unless they now ask for a removal
+        const earlier = await Report.findOneAndUpdate({ recipe: id, user: user._id } as never, { reason, details })
+        const asksRemoval = reason === 'removal' && earlier?.reason !== 'removal'
+        if (earlier && !asksRemoval) return thank()
         // Another account on a phone that already reported this recipe. It isn't told, so as not to help get around this.
-        if (await Report.exists({ recipe: id, device } as never)) return thank()
+        const counted = Boolean(earlier) || await Report.exists({ recipe: id, device } as never)
+        if (counted && !asksRemoval) return thank()
         const { full } = await takeAll([
             { key: `${today()}|report|${user._id}`, limit: REPORTS_PER_DAY, code: 'report_limit' },
             { key: `${today()}|report|${device}`, limit: REPORTS_PER_DAY, code: 'report_limit' }
         ])
         if (full) return res.status(429).json({ error: 'You have sent enough reports for today.', code: full })
         try {
-            await Report.create({ recipe: id, user: user._id, device, reason, details } as never)
+            if (!counted) await Report.create({ recipe: id, user: user._id, device, reason, details } as never)
         } catch (error) {
             // The same report twice at the same moment
             if ((error as { code?: number }).code === 11000) return thank()
@@ -180,6 +183,9 @@ function allowed(req: Request) {
     return isValidObjectId(req.params.id) && given.length === expected.length && crypto.timingSafeEqual(given, expected)
 }
 
+const actionButton = (action: string, label: string) =>
+    `<form method="post" style="margin:12px 0;"><button name="action" value="${action}" style="padding:12px 20px;font-size:16px;">${label}</button></form>`
+
 /** The page behind the link in a report. Opening it changes nothing, because mail programs open links by themselves. */
 export const moderatePage: RequestHandler = async (req, res, next) => {
     // The address holds the key
@@ -195,18 +201,29 @@ export const moderatePage: RequestHandler = async (req, res, next) => {
 ${picture ? `<img src="${escapeHtml(picture.url)}" alt="" style="max-width:100%;border-radius:12px;">` : ''}
 <ul>${recipe.ingredients.map((item) => `<li>${escapeHtml(`${item.measure} ${item.name}`)}</li>`).join('')}</ul>
 <ol>${recipe.steps.map((step) => `<li>${escapeHtml(step)}</li>`).join('')}</ol>
-${button ? `<form method="post"><button name="action" value="${button[0]}" style="padding:12px 20px;font-size:16px;">${button[1]}</button></form>` : ''}`))
+${button ? actionButton(button[0], button[1]) : ''}
+${actionButton('delete', 'Delete for good…')}`))
     } catch (error) {
         return next(error)
     }
 }
 
 export const moderate: RequestHandler = async (req, res, next) => {
+    res.set({ 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY' })
     if (!allowed(req)) return res.status(403).send(page('Link not valid', ''))
     try {
         if (req.body.action === 'hide') await hide(req.params.id)
         else if (req.body.action === 'show') await restore(req.params.id)
-        else return res.status(400).send(page('Unknown action', ''))
+        else if (req.body.action === 'delete') {
+            const shared = await CommunityRecipe.findById(req.params.id)
+            if (shared) {
+                return res.send(page('Delete for good?', `<p><strong>${escapeHtml((shared.reviewed ?? shared.draft).name)}</strong> and its
+photo will be deleted. This can't be undone.</p>${actionButton('delete-confirmed', 'Yes, delete it')}${actionButton('view', 'No, go back')}`))
+            }
+        } else if (req.body.action === 'delete-confirmed') {
+            await remove(req.params.id)
+            return res.send(page('Deleted', '<p>The recipe is gone from the app, and so is the photo its author added.</p>'))
+        } else if (req.body.action !== 'view') return res.status(400).send(page('Unknown action', ''))
         return moderatePage(req, res, next)
     } catch (error) {
         return next(error)
