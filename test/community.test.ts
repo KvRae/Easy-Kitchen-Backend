@@ -14,7 +14,7 @@ import { forgetTranslations } from '../src/services/translations'
 
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])
 const DRAFT = {
-    name: 'chakchouka de ma mere', language: 'fr', servings: 2, minutes: 30,
+    name: 'chakchouka de ma mere', language: 'fr', consent: true, servings: 2, minutes: 30,
     ingredients: [{ name: 'oeufs', measure: '4' }, { name: 'tomates', measure: '' }],
     steps: ['cuire les tomates', 'ajouter les oeufs']
 }
@@ -95,8 +95,9 @@ beforeEach(async () => {
 const share = (user = author, body: object = DRAFT) => as(user, request(app).post('/api/community/recipes')).send(body)
 const mine = async (user = author) => (await as(user, request(app).get('/api/community/recipes/mine')).expect(200)).body.recipes
 const catalogue = async () => (await request(app).get('/api/food').expect(200)).body
-const report = (user: TestUser, recipe: string, body: object = { reason: 'wrong' }) =>
-    as(user, request(app).post('/api/community/reports')).send({ recipe, ...body })
+// Everyone has their own phone, unless said otherwise
+const report = (user: TestUser, recipe: string, body: object = { reason: 'wrong' }, device = `phone-of-${user.id}`) =>
+    as(user, request(app).post('/api/community/reports')).set('X-Device-Id', device).send({ recipe, ...body })
 async function published(user = author): Promise<string> {
     const { body } = await share(user).expect(202)
     await reviewWaiting()
@@ -313,6 +314,29 @@ test('three users hide a community recipe, and the owner can show it again from 
     assert.equal((await catalogue())[0]._id, id)
     await request(app).post(link).type('form').send({ action: 'hide' }).expect(200)
     assert.deepEqual(await catalogue(), [])
+})
+
+test('accounts on the same phone count as one report', async () => {
+    const id = await published()
+    const wrong = { reason: 'wrong' }
+    for (const user of others) await report(user, id, wrong, 'one-phone-for-everyone').expect(201)
+    assert.equal(mails.length, 1)
+    assert.equal((await catalogue()).length, 1)
+    // Nor does one account on several phones
+    await report(others[0], id, wrong, 'another-phone-0000001').expect(201)
+    assert.equal(await Report.countDocuments({}), 1)
+    assert.ok(!JSON.stringify(await Report.find()).includes('one-phone'))
+    // Two more accounts, each on a phone of its own
+    await report(others[1], id).expect(201)
+    assert.equal((await catalogue()).length, 1)
+    await report(others[2], id).expect(201)
+    assert.deepEqual(await catalogue(), [])
+    await as(author, request(app).post('/api/community/reports')).send({ recipe: id, reason: 'wrong' }).expect(400)
+})
+
+test('nothing is shared without the author agreeing to it', async () => {
+    for (const consent of [undefined, false, 'true']) await share(author, { ...DRAFT, consent }).expect(400)
+    assert.equal(await CommunityRecipe.countDocuments({}), 0)
 })
 
 test('reports never remove a recipe that is not from the community', async () => {

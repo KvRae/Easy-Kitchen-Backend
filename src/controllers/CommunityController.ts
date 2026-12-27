@@ -7,12 +7,14 @@ import { currentUser } from '../middleware/auth'
 import { CommunityRecipe, CommunityRecipeDocument, RecipeDraft } from '../models/communityRecipe'
 import { Food } from '../models/food'
 import { REPORT_REASONS, Report, ReportReason } from '../models/report'
+import { deviceId, deviceMissing } from './AiController'
 import { isVerified } from '../services/accounts'
 import { hide, publicName, remove, restore, reviewWaiting } from '../services/community'
-import { takeAll, giveBack } from '../services/counters'
+import { giveBack, hidden, takeAll } from '../services/counters'
 import { sendEmail } from '../services/email'
 import { MAX_INGREDIENTS, MAX_STEPS } from '../services/recipeReview'
 
+const REPORTS_PER_DAY = 10
 const LANGUAGES = ['en', 'fr', 'ar']
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -56,6 +58,10 @@ const toAuthor = ({ _id, draft, status, note, picture, createdAt }: CommunityRec
 export const share: RequestHandler = async (req, res, next) => {
     const user = currentUser(req)
     if (!isVerified(user)) return res.status(403).json({ error: 'Confirm your email to share recipes.', code: 'email_unverified' })
+    // The app asks before sending, so that nobody makes a recipe public by accident
+    if (req.body.consent !== true) {
+        return res.status(400).json({ error: 'consent must be true: the recipe will be visible to everyone', code: 'invalid' })
+    }
     const draft = readDraft(req.body)
     if (typeof draft === 'string') return res.status(400).json({ error: draft, code: 'invalid' })
     try {
@@ -110,30 +116,42 @@ export const report: RequestHandler = async (req, res, next) => {
     if (typeof id !== 'string' || !isValidObjectId(id) || !REPORT_REASONS.includes(reason as ReportReason) || details === null) {
         return res.status(400).json({ error: `recipe, reason (${REPORT_REASONS.join(', ')}) and at most 500 characters of details`, code: 'invalid' })
     }
+    const sentFrom = deviceId(req)
+    if (!sentFrom) return deviceMissing(res)
+    const device = hidden(sentFrom)
     const user = currentUser(req)
+    const thank = () => res.status(201).json({ message: 'Thank you' })
     try {
         const food = await Food.findById(id)
         if (!food) return res.status(404).json({ error: 'Recipe not found' })
-        const known = await Report.findOne({ recipe: id, user: user._id } as never)
-        if (!known) {
-            const { full } = await takeAll([{ key: `${today()}|report|${user._id}`, limit: 10, code: 'report_limit' }])
-            if (full) return res.status(429).json({ error: 'You have sent enough reports for today.', code: full })
+        // Someone who changes their report doesn't count again or send another email
+        if (await Report.findOneAndUpdate({ recipe: id, user: user._id } as never, { reason, details })) return thank()
+        // Another account on a phone that already reported this recipe. It isn't told, so as not to help get around this.
+        if (await Report.exists({ recipe: id, device } as never)) return thank()
+        const { full } = await takeAll([
+            { key: `${today()}|report|${user._id}`, limit: REPORTS_PER_DAY, code: 'report_limit' },
+            { key: `${today()}|report|${device}`, limit: REPORTS_PER_DAY, code: 'report_limit' }
+        ])
+        if (full) return res.status(429).json({ error: 'You have sent enough reports for today.', code: full })
+        try {
+            await Report.create({ recipe: id, user: user._id, device, reason, details } as never)
+        } catch (error) {
+            // The same report twice at the same moment
+            if ((error as { code?: number }).code === 11000) return thank()
+            throw error
         }
-        await Report.updateOne({ recipe: id, user: user._id } as never, { reason, details }, { upsert: true })
-        // Someone who changes their report doesn't send another email
-        if (known) return res.status(201).json({ message: 'Thank you' })
 
         const reports = await Report.countDocuments({ recipe: id } as never)
         const author = food.credit?.author
-        const hidden = Boolean(author) && reports >= setting('REPORTS_TO_HIDE', 3) && await hide(id)
+        const isHidden = Boolean(author) && reports >= setting('REPORTS_TO_HIDE', 3) && await hide(id)
         const to = process.env.REPORTS_EMAIL || process.env.EMAIL_FROM
         // Sign-up codes use the same daily allowance at Brevo, so reports may not take all of it
         const emails = await takeAll([{ key: `${today()}|report-emails`, limit: setting('REPORT_EMAILS_PER_DAY', 40), code: 'full' }])
         if (to && !emails.full) {
             const manageUrl = author ? `${publicUrl()}/api/community/moderate/${id}?key=${moderationKey(id)}` : undefined
-            await sendEmail({ to, ...reportEmail({ recipe: food.strMeal, id, author, reason, details, reports, hidden, manageUrl }) })
+            await sendEmail({ to, ...reportEmail({ recipe: food.strMeal, id, author, reason, details, reports, hidden: isHidden, manageUrl }) })
         }
-        return res.status(201).json({ message: 'Thank you' })
+        return thank()
     } catch (error) {
         return next(error)
     }

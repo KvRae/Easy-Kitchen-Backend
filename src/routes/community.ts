@@ -28,7 +28,7 @@ router.use(authLimiter())
  *         application/json:
  *           schema:
  *             type: object
- *             required: [name, ingredients, steps]
+ *             required: [name, ingredients, steps, consent]
  *             properties:
  *               name: { type: string, minLength: 3, maxLength: 80 }
  *               ingredients:
@@ -38,6 +38,7 @@ router.use(authLimiter())
  *               steps: { type: array, maxItems: 30, items: { type: string, maxLength: 1000 } }
  *               servings: { type: integer, minimum: 1, maximum: 50 }
  *               minutes: { type: integer, minimum: 1, maximum: 2880 }
+ *               consent: { type: boolean, enum: [true], description: The user agreed that everyone can see the recipe with their name }
  *               language: { type: string, enum: [en, fr, ar], description: Language of the answer when the recipe is refused }
  *     responses:
  *       202:
@@ -86,9 +87,11 @@ router.delete('/recipes/:id', requireAuth, communityCtrl.removeMine)
  * /api/community/reports:
  *   post:
  *     summary: Report a recipe
- *     description: Emails the owner of the app. A community recipe is hidden once several users have reported it.
+ *     description: Emails the owner of the app. A community recipe is hidden once several users have reported it, each from a different account and device.
  *     tags: [Community]
  *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - { in: header, name: X-Device-Id, required: true, schema: { type: string } }
  *     requestBody:
  *       required: true
  *       content:
