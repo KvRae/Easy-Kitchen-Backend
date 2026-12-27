@@ -8,6 +8,7 @@ const REASONS: Record<ReportReason, string> = {
     wrong: 'Mistakes in the recipe',
     picture: 'Wrong picture',
     copied: 'Copied from someone else',
+    removal: 'Asks to remove their photo or recipe',
     other: 'Something else'
 }
 
@@ -34,15 +35,15 @@ export function reportEmail({ recipe, id, author, reason, details, reports, hidd
         ['Recipe id', id]
     ]
     const state = hidden ? 'It was reported several times, so it is hidden from the app now.' : 'It is still shown in the app.'
-    const action = manageUrl ? `Hide or show it again: ${manageUrl}` : ''
+    const action = manageUrl ? `Hide, show or delete it: ${manageUrl}` : ''
     return {
-        subject: `Recipe reported: ${recipe.replace(/[\r\n]+/g, ' ')}`,
+        subject: `${reason === 'removal' ? 'Removal requested' : 'Recipe reported'}: ${recipe.replace(/[\r\n]+/g, ' ')}`,
         text: `${rows.map(([label, value]) => `${label}: ${value}`).join('\n')}\n\n${state}\n${action}`,
         html: `<!DOCTYPE html><html lang="en"><body style="font-family:Arial,sans-serif;color:#2b1c15;">
 <h2>A recipe was reported</h2>
 <table cellpadding="6">${rows.map(([label, value]) => `<tr><td><strong>${label}</strong></td><td>${escapeHtml(value)}</td></tr>`).join('')}</table>
 <p>${state}</p>
-${manageUrl ? `<p><a href="${escapeHtml(manageUrl)}">Hide it or show it again</a></p>` : ''}
+${manageUrl ? `<p><a href="${escapeHtml(manageUrl)}">Hide, show or delete it</a></p>` : ''}
 </body></html>`
     }
 }

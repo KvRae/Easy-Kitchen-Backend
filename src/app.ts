@@ -69,6 +69,9 @@ app.get('/', healthCheck)
  */
 app.get('/health', healthCheck)
 
+// The app asks for this when it opens, only to wake the server up
+app.get('/api', healthCheck)
+
 // Swagger API documentation
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(specs, {
   explorer: true,

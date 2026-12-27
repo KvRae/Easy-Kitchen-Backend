@@ -106,10 +106,12 @@ export async function restore(id: string): Promise<boolean> {
     return true
 }
 
-export async function remove(id: string, author: string): Promise<boolean> {
-    const shared = await CommunityRecipe.findOneAndDelete({ _id: id, author })
+/** Deletes a recipe and its photo for good. With `author`, only when it is theirs. */
+export async function remove(id: string, author?: string): Promise<boolean> {
+    const shared = await CommunityRecipe.findOneAndDelete({ _id: id, ...(author ? { author } : {}) })
     if (!shared) return false
     await Food.deleteOne({ _id: shared._id })
+    await Report.deleteMany({ recipe: shared._id })
     await deletePhotos(shared.photo)
     changed()
     return true

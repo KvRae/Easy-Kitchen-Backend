@@ -111,7 +111,7 @@ router.delete('/recipes/:id', requireAuth, communityCtrl.removeMine)
  *             required: [recipe, reason]
  *             properties:
  *               recipe: { type: string, description: Recipe id }
- *               reason: { type: string, enum: [unsafe, offensive, wrong, picture, copied, other] }
+ *               reason: { type: string, enum: [unsafe, offensive, wrong, picture, copied, removal, other] }
  *               details: { type: string, maxLength: 500 }
  *     responses:
  *       201:

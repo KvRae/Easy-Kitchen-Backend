@@ -1,6 +1,6 @@
 import { Document, IndexOptions, Schema, Types, model } from 'mongoose'
 
-export const REPORT_REASONS = ['unsafe', 'offensive', 'wrong', 'picture', 'copied', 'other'] as const
+export const REPORT_REASONS = ['unsafe', 'offensive', 'wrong', 'picture', 'copied', 'removal', 'other'] as const
 export type ReportReason = typeof REPORT_REASONS[number]
 
 /** Something wrong with a recipe of the catalogue, told by a user. Each account and each device counts once for a recipe. */
