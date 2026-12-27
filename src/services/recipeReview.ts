@@ -27,14 +27,16 @@ const SYSTEM = 'You check recipes that users share in a cooking app before other
     + '- area: the cuisine as an adjective, such as "Tunisian" or "Italian", or "Unknown".\n'
     + '- caloriesPerServing: your best estimate.\n'
     + '- photoSearch: 1 to 4 words to find a photo of the finished dish, using its most common international name.\n'
-    + '- fr and ar: the name, the ingredient names and the steps in French and in Arabic, in the same order and number as in '
-    + 'English. Always write digits as 0-9.'
+    + '- fr and ar: the name, the area, the ingredient names, their measures and the steps in French and in Arabic, in the same '
+    + 'order and number as in English. Write them as a careful native speaker would: natural cooking words, correct spelling, and '
+    + 'in French every accent and œ ("Mélanger la pâte", never "Melanger la pate"). Keep the numbers of a measure as they are '
+    + 'and in the same order ("2 tablespoons" is "2 c. à soupe"). Always write digits as 0-9.'
 
 const TEXT = { type: 'STRING' }
 const NUMBER = { type: 'INTEGER' }
 const TEXTS = { type: 'ARRAY', items: TEXT }
 const object = (properties: Record<string, unknown>) => ({ type: 'OBJECT', properties, required: Object.keys(properties) })
-const TRANSLATION = object({ name: TEXT, ingredients: TEXTS, steps: TEXTS })
+const TRANSLATION = object({ name: TEXT, area: TEXT, ingredients: TEXTS, measures: TEXTS, steps: TEXTS })
 
 const SCHEMA = {
     type: 'OBJECT',
@@ -82,7 +84,10 @@ function translation(value: unknown, ingredients: number, steps: number) {
     if (texts.ingredients.length !== ingredients || texts.steps.length !== steps || !all.every(Boolean)) {
         throw new ReviewError('incomplete translation')
     }
-    return texts
+    // The app shows these in English when they are missing, so they are no reason to refuse the answer
+    const measures = list(raw.measures).map((item) => oneLine(item, 60))
+    const area = oneLine(raw.area, 40)
+    return { ...texts, ...(measures.length === ingredients ? { measures } : {}), ...(area ? { area } : {}) }
 }
 
 export function readReview(text: string): Review {

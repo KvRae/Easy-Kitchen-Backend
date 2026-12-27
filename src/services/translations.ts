@@ -2,6 +2,7 @@ import { readFileSync } from 'fs'
 import mongoose from 'mongoose'
 import path from 'path'
 import { CommunityRecipe } from '../models/communityRecipe'
+import { Food } from '../models/food'
 import { PreparedJson, prepareJson } from './prepared'
 
 // Recipe texts in other languages, kept in files so that the English catalogue in the database stays as it is.
@@ -33,18 +34,33 @@ export const translationPath = (language: TranslationLanguage) =>
 
 const key = (text: string) => text.trim().replace(/\s+/g, ' ').toLowerCase()
 
+// What the app takes for one number, also "1 1/2", "1½" and "½" (RecipeTexts.kt)
+const NUM = '(?:\\d+(?:[.,]\\d+)?(?:\\s*[/⁄]\\s*\\d+)?|[¼½¾⅓⅔⅛⅜⅝⅞⅙⅚⅕])'
+const NUMBER = new RegExp(`${NUM}(?:\\s*${NUM})*`, 'g')
+const numbers = (text: string) => (text.match(NUMBER) ?? []).join('|')
+
 /** Adds the texts of published community recipes. The file wins, because its texts were checked by people. */
 async function addCommunity(texts: Translations, language: TranslationLanguage) {
     // Mongoose would wait for the connection, and the file is enough until then
     if (mongoose.connection.readyState !== 1) throw new Error('no database connection')
     const shared = await CommunityRecipe.find({ status: 'published' }).select('reviewed')
+    // A recipe gets another name in the catalogue when its own was taken
+    const names = new Map((await Food.find({ _id: { $in: shared.map(({ _id }) => _id) } }).select('strMeal'))
+        .map((food) => [String(food._id), food.strMeal]))
     for (const { _id, reviewed } of shared) {
         const translated = reviewed?.translations?.[language]
         if (!reviewed || !translated) continue
-        texts.meals[key(reviewed.name)] ??= translated.name
+        const name = names.get(String(_id)) ?? reviewed.name
+        const addition = name.startsWith(reviewed.name) ? name.slice(reviewed.name.length).replace(/^ by /, ' – ') : ''
+        texts.meals[key(name)] ??= translated.name + addition
+        if (translated.area) texts.areas[key(reviewed.area)] ??= translated.area
         texts.steps[String(_id)] = translated.steps
-        reviewed.ingredients.forEach(({ name }, index) => {
-            texts.ingredients[key(name)] ??= translated.ingredients[index]
+        reviewed.ingredients.forEach((item, index) => {
+            texts.ingredients[key(item.name)] ??= translated.ingredients[index]
+            const measure = translated.measures?.[index]
+            // Shared by every recipe with this measure, so the numbers must be in the same places
+            if (!measure || numbers(measure) !== numbers(item.measure)) return
+            texts.measures[key(item.measure.replace(NUMBER, '#'))] ??= measure.replace(NUMBER, '#')
         })
     }
 }

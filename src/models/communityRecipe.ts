@@ -12,6 +12,15 @@ export interface RecipeDraft {
     minutes?: number
 }
 
+export interface RecipeTranslation {
+    name: string
+    ingredients: string[]
+    steps: string[]
+    /** One for each ingredient. Recipes reviewed before these were asked for have neither. */
+    measures?: string[]
+    area?: string
+}
+
 /** The recipe as corrected by the AI, in English like the rest of the catalogue. */
 export interface ReviewedRecipe {
     name: string
@@ -21,7 +30,7 @@ export interface ReviewedRecipe {
     steps: string[]
     info: RecipeInfo
     photoSearch: string
-    translations: Record<'fr' | 'ar', { name: string, ingredients: string[], steps: string[] }>
+    translations: Record<'fr' | 'ar', RecipeTranslation>
 }
 
 export interface RecipePicture {
