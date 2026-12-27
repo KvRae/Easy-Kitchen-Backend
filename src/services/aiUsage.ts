@@ -57,6 +57,18 @@ export async function reserve(kind: AiKind, user: AiUser, ip: string): Promise<A
     }
 }
 
+/**
+ * Takes one request of the app's daily total for reviewing a shared recipe. Reviews have a lower total
+ * of their own, so that they leave some for the chef and the scans. False when there is none left today.
+ */
+export async function reserveReview(): Promise<boolean> {
+    const { full } = await takeAll([
+        { key: `${today()}|review`, limit: setting('AI_REVIEWS_PER_DAY', 8), code: 'app_limit' },
+        { key: `${today()}|app`, limit: appLimit(), code: 'app_limit' }
+    ])
+    return !full
+}
+
 export async function remaining(kind: AiKind, user: AiUser): Promise<number> {
     const counts = await Promise.all(ownLimits(kind, user).map(({ key }) => used(key)))
     return Math.max(0, dailyLimit(kind, user) - Math.max(...counts))

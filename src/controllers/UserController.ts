@@ -8,6 +8,7 @@ import { Session } from '../models/session';
 import { User, UserDocument } from '../models/user';
 import { cancelResets } from '../services/passwordReset';
 import * as tokens from '../services/tokens';
+import { removeRecipesOf, renameAuthor } from '../services/community';
 
 // get user by id
 export const getUserbyid: RequestHandler = async (req, res) => {
@@ -99,6 +100,8 @@ export const updateUser: RequestHandler = async (req, res) => {
             return res.status(404).json({ error: 'User not found' });
         }
 
+        if (updateData.username) await renameAuthor(updatedUser);
+
         const token = tokens.issueAccessToken(updatedUser);
 
         return res.status(200).json({
@@ -129,6 +132,7 @@ export const deleteUser: RequestHandler = async (req, res) => {
         }
 
         await Session.deleteMany({ user: id });
+        await removeRecipesOf(id);
 
         return res.status(200).json({
             message: 'User deleted successfully',

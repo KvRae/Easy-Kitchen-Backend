@@ -6,6 +6,7 @@ import aiRouter from './routes/ai'
 import areaRouter from './routes/areas'
 import authRoute from './routes/auth'
 import categoryRouter from './routes/categories'
+import communityRouter from './routes/community'
 import commentRouter from './routes/comments'
 import foodRouter from './routes/foods'
 import ingredientRouter from './routes/ingredients'
@@ -95,6 +96,8 @@ app.use('/api/areas', areaRouter)
 app.use('/api/ai', aiRouter)
 
 app.use('/api/translations', translationRouter)
+
+app.use('/api/community', communityRouter)
 
 app.use(errorHandler.notFound)
 app.use(errorHandler.errorHandler)

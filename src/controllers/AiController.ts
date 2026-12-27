@@ -103,7 +103,7 @@ const PROBLEMS: Record<GeminiProblem, { status: number, error: string, code?: Li
     unavailable: { status: 502, error: 'The AI is not available right now. Please try again later.' }
 }
 
-const deviceId = (req: Request) => {
+export const deviceId = (req: Request) => {
     const id = req.get('X-Device-Id') || ''
     return DEVICE_ID.test(id) ? id : null
 }
@@ -114,7 +114,7 @@ function aiUser(req: Request): AiUser | null {
     return device ? { device, account: req.user ? String(req.user._id) : null } : null
 }
 
-const deviceMissing = (res: Response) =>
+export const deviceMissing = (res: Response) =>
     res.status(400).json({ error: 'X-Device-Id is missing or invalid', code: 'invalid' })
 
 // Checks the limits, asks Gemini and answers. A failure that isn't the user's fault costs them nothing.
