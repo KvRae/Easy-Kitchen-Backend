@@ -73,3 +73,12 @@ Trust `.env.example` over `README.md`: the README lists variable names the code 
 
 - `nutrition/recipes.json` holds calories, protein, carbs, fat, fibre and sugar per serving by recipe id. `services/nutrition.ts` adds them to `info` (`info.nutrition`) when a recipe is sent, and replaces `caloriesPerServing` (and a few wrong `servings`), so the values in the database are only used for recipes missing from the file. `scripts/save-nutrition.ts` copies them into the database, so that it holds the same values; the file stays the source.
 - They are calculated from the ingredients with USDA SR Legacy data (public domain), by scripts kept outside this repo. Recipes without amounts for their main ingredients are left out on purpose: don't fill them with guesses.
+
+## Community recipes
+
+- Users share recipes with `POST /api/community/recipes`. They wait in `models/communityRecipe.ts` until `services/community.ts` has reviewed them: Gemini checks, corrects and translates the recipe into English, French and Arabic (`services/recipeReview.ts`), and approved ones are copied into `foods` with the same id and `credit.author`. After that a free picture is searched on Wikimedia Commons, or Openverse when that fails, and chosen by Gemini (`services/pictures.ts`); until one is found the app shows its own drawing. Reviews start after sharing, at startup and every 10 minutes.
+- Every field of a recipe must be sent, even when empty: installed apps fail to read the whole catalogue when one is missing. `test/community.test.ts` checks this.
+- A review takes one or two AI requests from the daily total of the app, at most `AI_REVIEWS_PER_DAY`. Without any left, recipes wait for the next day.
+- `POST /api/community/reports` emails `REPORTS_EMAIL`. Community recipes are hidden after `REPORTS_TO_HIDE` users, and the email has a signed link to hide or show them.
+- Published texts are added to `/api/translations`. After changing what is published, call both `forgetCatalogue` and `forgetTranslations`.
+- Never send the author's name or email to Gemini. Usernames that are email addresses are cut at the @ (`publicName`).

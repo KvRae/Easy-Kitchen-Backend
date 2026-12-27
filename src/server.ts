@@ -3,6 +3,9 @@ import mongoose from 'mongoose'
 import app from './app'
 import { jwtSecret, requiredEnv } from './config'
 import { getCatalogue } from './services/catalogue'
+import { reviewWaiting } from './services/community'
+
+const REVIEW_EVERY = 10 * 60_000
 
 function start() {
   const databaseUrl = requiredEnv('DATABASE_URL')
@@ -17,6 +20,9 @@ function start() {
     console.log('Connected to Database')
     // Have the recipes ready for the first request
     getCatalogue().catch((error) => console.error('Could not load the recipes:', error.message))
+    // Recipes shared while the server was asleep, or left over from a day without AI requests
+    void reviewWaiting()
+    setInterval(reviewWaiting, REVIEW_EVERY).unref()
   })
   // Mongoose does not retry the first connection, so exit and let the host restart the server.
   // The error itself is logged by the handler above.

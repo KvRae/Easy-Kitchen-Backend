@@ -1,5 +1,7 @@
 import { readFileSync } from 'fs'
+import mongoose from 'mongoose'
 import path from 'path'
+import { CommunityRecipe } from '../models/communityRecipe'
 import { PreparedJson, prepareJson } from './prepared'
 
 // Recipe texts in other languages, kept in files so that the English catalogue in the database stays as it is.
@@ -20,7 +22,8 @@ export interface Translations {
     categories: Record<string, string>
 }
 
-const files = new Map<TranslationLanguage, PreparedJson>()
+const REFRESH_AFTER = 5 * 60_000
+const files = new Map<TranslationLanguage, { file: PreparedJson, loadedAt: number }>()
 
 export const isTranslationLanguage = (value: string): value is TranslationLanguage =>
     (TRANSLATION_LANGUAGES as readonly string[]).includes(value)
@@ -28,12 +31,39 @@ export const isTranslationLanguage = (value: string): value is TranslationLangua
 export const translationPath = (language: TranslationLanguage) =>
     path.join(__dirname, '..', '..', 'translations', `${language}.json`)
 
-// Read and compressed once, on first use
-export const translationFile = (language: TranslationLanguage): PreparedJson => {
-    let file = files.get(language)
-    if (!file) {
-        file = prepareJson(JSON.stringify(JSON.parse(readFileSync(translationPath(language), 'utf8'))))
-        files.set(language, file)
+const key = (text: string) => text.trim().replace(/\s+/g, ' ').toLowerCase()
+
+/** Adds the texts of published community recipes. The file wins, because its texts were checked by people. */
+async function addCommunity(texts: Translations, language: TranslationLanguage) {
+    // Mongoose would wait for the connection, and the file is enough until then
+    if (mongoose.connection.readyState !== 1) throw new Error('no database connection')
+    const shared = await CommunityRecipe.find({ status: 'published' }).select('reviewed')
+    for (const { _id, reviewed } of shared) {
+        const translated = reviewed?.translations?.[language]
+        if (!reviewed || !translated) continue
+        texts.meals[key(reviewed.name)] ??= translated.name
+        texts.steps[String(_id)] = translated.steps
+        reviewed.ingredients.forEach(({ name }, index) => {
+            texts.ingredients[key(name)] ??= translated.ingredients[index]
+        })
     }
+}
+
+export const forgetTranslations = () => files.clear()
+
+/** Made once and kept, because it is large. */
+export async function translationFile(language: TranslationLanguage): Promise<PreparedJson> {
+    const kept = files.get(language)
+    if (kept && Date.now() - kept.loadedAt < REFRESH_AFTER) return kept.file
+    const texts = JSON.parse(readFileSync(translationPath(language), 'utf8')) as Translations
+    try {
+        await addCommunity(texts, language)
+    } catch (error) {
+        console.error('Could not load the community translations:', error instanceof Error ? error.message : error)
+        // Not kept, so that the next request tries again
+        return kept?.file ?? prepareJson(JSON.stringify(texts))
+    }
+    const file = prepareJson(JSON.stringify(texts))
+    files.set(language, { file, loadedAt: Date.now() })
     return file
 }
