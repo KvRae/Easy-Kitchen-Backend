@@ -6,8 +6,9 @@ import { User, UserDocument } from '../models/user'
 import { reserveReview } from './aiUsage'
 import { forgetCatalogue } from './catalogue'
 import { GeminiError, geminiConfigured } from './gemini'
-import { PictureSearchError, choosePicture, pictureSearches, searchPictures } from './pictures'
+import { LoadedPicture, PictureSearchError, choosePicture, downloadPictures, loadedJpeg, pictureSearches, searchPictures } from './pictures'
 import { ReviewError, reviewRecipe } from './recipeReview'
+import { deletePhotos, photoUrl, readPhoto } from './storage'
 import { forgetTranslations } from './translations'
 
 // Longer than a review can take. If the server stops during one, it starts again after this.
@@ -16,6 +17,8 @@ const RETRY_AFTER = 15 * 60_000
 const QUOTA_RETRY_AFTER = 60 * 60_000
 const MAX_PICTURE_TRIES = 9
 const MAX_REVIEW_TRIES = 3
+// Each picture makes the AI request bigger
+const PICTURES_IN_REVIEW = 4
 
 const later = (ms: number) => new Date(Date.now() + ms)
 
@@ -29,7 +32,7 @@ const creditFor = (author: string, picture?: RecipePicture): RecipeCredit => ({
     // Versions of the app that don't know `author` show these two
     source: source(author),
     license: 'shared by its author',
-    ...(picture ? {
+    ...(picture?.page ? {
         photoAuthor: picture.author,
         photoLicense: picture.license,
         ...(picture.licenseUrl ? { photoLicenseUrl: picture.licenseUrl } : {}),
@@ -107,16 +110,19 @@ export async function remove(id: string, author: string): Promise<boolean> {
     const shared = await CommunityRecipe.findOneAndDelete({ _id: id, author })
     if (!shared) return false
     await Food.deleteOne({ _id: shared._id })
+    await deletePhotos(shared.photo)
     changed()
     return true
 }
 
 export async function removeRecipesOf(author: string) {
-    const ids = (await CommunityRecipe.find({ author }).select('_id')).map(({ _id }) => _id)
+    const shared = await CommunityRecipe.find({ author }).select('photo')
+    const ids = shared.map(({ _id }) => _id)
     await Report.deleteMany({ user: author })
     if (!ids.length) return
     await CommunityRecipe.deleteMany({ author })
     await Food.deleteMany({ _id: { $in: ids } })
+    await deletePhotos(...shared.map(({ photo }) => photo))
     changed()
 }
 
@@ -129,11 +135,11 @@ export async function renameAuthor({ _id, username }: UserDocument) {
 }
 
 /** Adds a picture to a published recipe. False when there are no AI requests left today. */
-async function addPicture({ _id, draft, reviewed, pictureTries }: CommunityRecipeDocument): Promise<boolean> {
+async function addPicture({ _id, draft, reviewed, pictureTries }: CommunityRecipeDocument, refused: string[] = []): Promise<boolean> {
     const published = { _id, status: 'published' }
     const { photoSearch, name, ingredients } = reviewed!
     try {
-        const candidates = await searchPictures(pictureSearches(photoSearch, name, draft.name))
+        const candidates = (await searchPictures(pictureSearches(photoSearch, name, draft.name))).filter(({ url }) => !refused.includes(url))
         let picture: RecipePicture | null = null
         if (candidates.length) {
             // Nobody else looks at the picture before it is shown, so none is used without the AI
@@ -161,30 +167,52 @@ async function addPicture({ _id, draft, reviewed, pictureTries }: CommunityRecip
     return true
 }
 
+/**
+ * What the AI can choose from while it reviews the recipe, so that this takes one request: the author's own photo first, then
+ * free ones. Not finding any is fine, because more names can be searched once the recipe is corrected.
+ */
+async function picturesFor({ draft, photo }: CommunityRecipeDocument): Promise<{ own?: LoadedPicture, all: LoadedPicture[] }> {
+    const jpeg = photo ? await readPhoto(photo) : null
+    const own = photo && jpeg ? loadedJpeg({ url: photoUrl(photo) }, jpeg) : undefined
+    const free = await searchPictures(pictureSearches(draft.name)).then(downloadPictures).catch(() => [])
+    return { own, all: [...(own ? [own] : []), ...free].slice(0, PICTURES_IN_REVIEW) }
+}
+
 /** Takes one recipe as far as it can. False when the rest should wait too. */
 async function review(shared: CommunityRecipeDocument): Promise<boolean> {
     if (shared.status === 'published') return addPicture(shared)
     const waiting = { _id: shared._id, status: 'waiting' }
+    let refused: string[] = []
     if (!shared.reviewed) {
         if (!await reserveReview()) {
             await CommunityRecipe.updateOne(waiting, { nextTryAt: later(QUOTA_RETRY_AFTER) })
             return false
         }
         try {
-            const result = await reviewRecipe(shared.draft, shared.language)
+            const { own, all } = await picturesFor(shared)
+            const result = await reviewRecipe(shared.draft, shared.language, all.map(({ part }) => part), Boolean(own))
             if (!result.approved) {
-                await CommunityRecipe.updateOne(waiting, { status: 'rejected', note: result.note })
+                await reject(shared, result.note)
                 return true
             }
+            const chosen = all[result.photo - 1]
+            refused = all.filter((item) => item !== chosen).map(({ picture }) => picture.url)
             shared.reviewed = result.recipe
-            await CommunityRecipe.updateOne(waiting, { reviewed: result.recipe })
+            shared.picture = chosen?.picture
+            const dropPhoto = Boolean(shared.photo) && (!own || chosen !== own)
+            await CommunityRecipe.updateOne(waiting, {
+                reviewed: result.recipe,
+                ...(chosen ? { picture: chosen.picture, pictureSearched: true } : {}),
+                ...(dropPhoto ? { photoRefused: true, $unset: { photo: 1 } } : {})
+            })
+            if (dropPhoto) await deletePhotos(shared.photo)
         } catch (error) {
             // Never log the recipe
             console.error('Recipe review failed:', error instanceof Error ? error.message : '')
             const unusable = error instanceof ReviewError
             // Each try costs a request that the chef and the scans could use
             if ((error instanceof GeminiError && error.problem === 'blocked') || (unusable && shared.reviewTries + 1 >= MAX_REVIEW_TRIES)) {
-                await CommunityRecipe.updateOne(waiting, { status: 'rejected', note: '' })
+                await reject(shared, '')
                 return true
             }
             const quota = error instanceof GeminiError && error.problem === 'quota'
@@ -196,7 +224,12 @@ async function review(shared: CommunityRecipeDocument): Promise<boolean> {
         }
     }
     await publish(shared, 'waiting')
-    return addPicture(shared)
+    return shared.picture ? true : addPicture(shared, refused)
+}
+
+async function reject({ _id, photo }: CommunityRecipeDocument, note: string) {
+    await CommunityRecipe.updateOne({ _id, status: 'waiting' }, { status: 'rejected', note, $unset: { photo: 1 } })
+    await deletePhotos(photo)
 }
 
 let running: Promise<void> | undefined

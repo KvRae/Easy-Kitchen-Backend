@@ -146,31 +146,41 @@ async function searchOnce(dish: string): Promise<Candidate[]> {
     return (found.length ? found : await searchOpenverse(dish)).slice(0, CANDIDATES)
 }
 
-async function download({ preview, ...picture }: Candidate): Promise<{ picture: RecipePicture, part: Part } | null> {
+/** A picture as shown to the AI. */
+export interface LoadedPicture { picture: RecipePicture, part: Part }
+
+export const loadedJpeg = (picture: RecipePicture, jpeg: Buffer): LoadedPicture =>
+    ({ picture, part: { inlineData: { mimeType: 'image/jpeg', data: jpeg.toString('base64') } } })
+
+export const downloadPictures = async (candidates: Candidate[]): Promise<LoadedPicture[]> =>
+    (await Promise.all(candidates.map(download))).filter((item): item is LoadedPicture => item !== null)
+
+async function download({ preview, ...picture }: Candidate): Promise<LoadedPicture | null> {
     try {
         const response = await fetch(preview, { headers: agent(), signal: AbortSignal.timeout(TIMEOUT_MS) })
         if (!response.ok) return null
         const bytes = Buffer.from(await response.arrayBuffer())
         if (bytes.length > MAX_BYTES || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null
-        return { picture, part: { inlineData: { mimeType: 'image/jpeg', data: bytes.toString('base64') } } }
+        return loadedJpeg(picture, bytes)
     } catch {
         return null
     }
 }
 
+export const PICTURE_RULES = 'It must clearly show this dish, look appetising, and have no recognisable people, logo, watermark or large '
+    + 'text. A garnish or side ingredient may be missing. Among those that fit, take the most beautiful one. '
+    + 'Answer 0 when none fits: a wrong picture is worse than none.'
+
 /** The best looking picture that really shows the dish, or null when none does. Costs one AI request. */
 export async function choosePicture(dish: string, ingredients: string[], candidates: Candidate[]): Promise<RecipePicture | null> {
-    const loaded = (await Promise.all(candidates.map(download))).filter((item) => item !== null)
+    const loaded = await downloadPictures(candidates)
     if (!loaded.length) throw new PictureSearchError('no picture could be downloaded')
     const text = await generate({
         parts: [
             ...loaded.map(({ part }) => part),
             {
                 text: `These are ${loaded.length} photos, numbered from 1. Choose the one for the recipe ${JSON.stringify(dish)}, `
-                    + `made with ${JSON.stringify(ingredients)}. It must clearly show this dish, look appetising, and have no `
-                    + 'recognisable people, logo, watermark or large text. A garnish or side ingredient may be missing. '
-                    + 'Among those that fit, take the most beautiful one. '
-                    + 'Answer 0 when none fits: a wrong picture is worse than none.'
+                    + `made with ${JSON.stringify(ingredients)}. ${PICTURE_RULES}`
             }
         ],
         config: {

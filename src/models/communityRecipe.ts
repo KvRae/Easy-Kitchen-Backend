@@ -35,9 +35,10 @@ export interface ReviewedRecipe {
 
 export interface RecipePicture {
     url: string
-    page: string
-    author: string
-    license: string
+    /** These three are missing for the author's own photo, which needs no other credit than the recipe. */
+    page?: string
+    author?: string
+    license?: string
     licenseUrl?: string
 }
 
@@ -55,6 +56,10 @@ export interface CommunityRecipeDocument extends Document<Types.ObjectId> {
     /** Why it was refused, in the author's language. */
     note?: string
     reviewed?: ReviewedRecipe
+    /** The author's own, by its key in the storage (services/storage.ts). */
+    photo?: string
+    /** The author's photo didn't show the dish well enough. */
+    photoRefused?: boolean
     picture?: RecipePicture
     /**
      * Not searched any more. A recipe is published before that, with the app's own drawing. Recipes from before this field
@@ -76,6 +81,8 @@ const schema = new Schema<CommunityRecipeDocument>({
     status: { type: String, enum: [...COMMUNITY_STATUSES], default: 'waiting' },
     note: String,
     reviewed: Schema.Types.Mixed,
+    photo: String,
+    photoRefused: Boolean,
     picture: Schema.Types.Mixed,
     pictureSearched: Boolean,
     pictureTries: { type: Number, default: 0 },

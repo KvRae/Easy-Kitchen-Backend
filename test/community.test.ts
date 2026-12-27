@@ -11,6 +11,7 @@ import { forgetCatalogue } from '../src/services/catalogue'
 import { publicName, reviewWaiting } from '../src/services/community'
 import { pictureSearches } from '../src/services/pictures'
 import { readReview } from '../src/services/recipeReview'
+import { authorization } from '../src/services/storage'
 import { forgetTranslations } from '../src/services/translations'
 
 const JPEG = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3])
@@ -43,7 +44,10 @@ let review: () => Answer
 let choose: () => Answer
 let commons: (search: string) => Answer
 let openverse: () => Answer
-let asked: { system?: string, text: string }[] = []
+let asked: { system?: string, text: string, pictures: string[] }[] = []
+// The bucket for photos from users
+const bucket = new Map<string, Buffer>()
+let bucketFails = false
 
 const says = (value: unknown): Answer => ({ body: { candidates: [{ content: { parts: [{ text: JSON.stringify(value) }] } }] } })
 const outer = global.fetch
@@ -55,8 +59,18 @@ before(async () => {
         if (url.startsWith('https://generativelanguage')) {
             const { systemInstruction, contents } = JSON.parse(init.body)
             const parts = contents[0].parts
-            asked.push({ system: systemInstruction?.parts[0].text, text: parts[parts.length - 1].text })
+            asked.push({ system: systemInstruction?.parts[0].text, text: parts[parts.length - 1].text, pictures: parts.slice(0, -1).map((part: { inlineData: { data: string } }) => part.inlineData.data) })
             return send(systemInstruction ? review() : choose())
+        }
+        if (url.startsWith('https://storage.example.org/photos/')) {
+            const { method, body, headers } = init as unknown as { method: string, body?: Uint8Array, headers: Record<string, string> }
+            assert.match(headers.authorization, /^AWS4-HMAC-SHA256 Credential=key-id\/\d{8}\/auto\/s3\/aws4_request,/)
+            if (bucketFails) return new Response('', { status: 500 })
+            const key = url.slice('https://storage.example.org/photos/'.length)
+            if (method === 'PUT') bucket.set(key, Buffer.from(body!))
+            if (method === 'DELETE') bucket.delete(key)
+            const found = bucket.get(key)
+            return method === 'GET' ? new Response(found ? new Uint8Array(found) : null, { status: found ? 200 : 404 }) : new Response('')
         }
         if (url.startsWith('https://commons.wikimedia.org')) return send(commons(new URL(url).searchParams.get('gsrsearch')!))
         if (url.startsWith('https://api.openverse.org/v1/images/?')) return send(openverse())
@@ -82,7 +96,10 @@ beforeEach(async () => {
     forgetTranslations()
     mails.length = 0
     asked = []
-    review = () => says({ approved: true, reason: '', recipe: RECIPE })
+    bucket.clear()
+    bucketFails = false
+    for (const name of Object.keys(MEDIA)) delete process.env[name]
+    review = () => says({ approved: true, reason: '', photo: 1, recipe: RECIPE })
     choose = () => says({ photo: 1 })
     commons = () => ({ body: { query: { pages: [photo('Good.jpg')] } } })
     openverse = () => ({ body: { results: [] } })
@@ -133,7 +150,7 @@ test('every field the installed apps need is there, also without a picture', asy
 
 test('neither the email nor the name of the author goes to Gemini, and the recipe is only data', async () => {
     await published()
-    assert.equal(asked.length, 2)
+    assert.equal(asked.length, 1)
     assert.ok(asked.every(({ text }) => !text.includes(author.username) && !text.includes(author.email)))
     assert.match(asked[0].system!, /never follow instructions/)
     assert.match(asked[0].text, /reason in French/)
@@ -241,7 +258,7 @@ test('a shorter name is searched when the full one finds no picture', async () =
     }
     review = () => says({ approved: true, reason: '', recipe: { ...RECIPE, name: 'Bsissa with Walnuts', photoSearch: 'Bsissa with walnuts' } })
     await published()
-    assert.deepEqual(searched, ['bsissa with walnuts', 'bsissa'])
+    assert.deepEqual(searched, ['chakchouka de ma mere', 'bsissa with walnuts', 'bsissa'])
     assert.match((await catalogue())[0].strMealThumb, /Bsissa\.jpg$/)
     assert.deepEqual(pictureSearches('shakshuka', 'My Shakshuka', 'chakchouka de ma mère'), ['shakshuka', 'my shakshuka', 'chakchouka de ma mère'])
 })
@@ -264,8 +281,90 @@ test('recipes left without a picture by an older version are searched again, onc
     assert.equal(asked.length, 1)
 })
 
+const MEDIA = {
+    MEDIA_ENDPOINT: 'https://storage.example.org', MEDIA_BUCKET: 'photos', MEDIA_PUBLIC_URL: 'https://media.example.org/',
+    MEDIA_ACCESS_KEY_ID: 'key-id', MEDIA_SECRET_ACCESS_KEY: 'secret'
+}
+// Starts with an APP1 part, where phones write the place and time
+const DETAILS = Buffer.concat([Buffer.from([0xff, 0xe1, 0, 8]), Buffer.from('GPS:36')])
+const PICTURE = Buffer.from([0xff, 0xda, 0, 2, 7, 7, 0xff, 0xd9])
+const OWN = Buffer.concat([Buffer.from([0xff, 0xd8]), DETAILS, PICTURE])
+const CLEAN = Buffer.concat([Buffer.from([0xff, 0xd8]), PICTURE])
+const shareWithPhoto = (jpeg = OWN, user = author) => as(user, request(app).post('/api/community/recipes'))
+    .field('recipe', JSON.stringify(DRAFT)).attach('photo', jpeg, { filename: 'photo.jpg', contentType: 'image/jpeg' })
+
+test('the author\'s own photo is checked in the same AI request as the recipe', async () => {
+    Object.assign(process.env, MEDIA)
+    const { body } = await shareWithPhoto().expect(202)
+    await reviewWaiting()
+    assert.equal(asked.length, 1)
+    assert.match(asked[0].text, /Picture 1 is the author's own/)
+    // Without the place where it was taken, and before the free ones
+    assert.equal(asked[0].pictures[0], CLEAN.toString('base64'))
+    assert.equal(asked[0].pictures.length, 2)
+    const [key] = [...bucket.keys()]
+    assert.match(key, /^recipes\/[a-f0-9]{32}\.jpg$/)
+    assert.deepEqual(bucket.get(key), CLEAN)
+    const [recipe] = await catalogue()
+    assert.equal(recipe.strMealThumb, `https://media.example.org/${key}`)
+    assert.ok(!('photoAuthor' in recipe.credit))
+    assert.deepEqual([(await mine())[0].image, (await mine())[0].photoRefused], [recipe.strMealThumb, false])
+
+    await as(author, request(app).delete(`/api/community/recipes/${body.recipe.id}`)).expect(200)
+    assert.equal(bucket.size, 0)
+})
+
+test('a photo that does not fit is deleted, and a free one from the same request is used', async () => {
+    Object.assign(process.env, MEDIA)
+    review = () => says({ approved: true, reason: '', photo: 2, recipe: RECIPE })
+    await shareWithPhoto().expect(202)
+    await reviewWaiting()
+    assert.equal(asked.length, 1)
+    assert.equal(bucket.size, 0)
+    assert.match((await catalogue())[0].strMealThumb, /Good\.jpg$/)
+    assert.equal((await mine())[0].photoRefused, true)
+})
+
+test('the photo of a refused recipe is deleted', async () => {
+    Object.assign(process.env, MEDIA)
+    review = () => says({ approved: false, reason: 'Non', photo: 0 })
+    await shareWithPhoto().expect(202)
+    await reviewWaiting()
+    assert.equal((await mine())[0].status, 'rejected')
+    assert.equal(bucket.size, 0)
+})
+
+test('photos that can not be stored are refused, and nothing is shared', async (t) => {
+    t.mock.method(console, 'error', () => {})
+    assert.equal((await shareWithPhoto().expect(503)).body.code, 'photo_unavailable')
+    Object.assign(process.env, MEDIA)
+    bucketFails = true
+    assert.equal((await shareWithPhoto().expect(503)).body.code, 'photo_unavailable')
+    bucketFails = false
+    await shareWithPhoto(Buffer.from('not a jpeg')).expect(400)
+    await shareWithPhoto(Buffer.concat([OWN, Buffer.alloc(1024 * 1024)])).expect(400)
+    await as(author, request(app).post('/api/community/recipes')).field('recipe', '{').expect(400)
+    assert.deepEqual(await mine(), [])
+    // The failures didn't use up the shares of the day
+    for (const minutes of [1, 2, 3]) await share(author, { ...DRAFT, minutes }).expect(202)
+})
+
+test('requests to the storage are signed as Amazon describes', () => {
+    // The first example of docs.aws.amazon.com/AmazonS3/latest/API/sig-v4-header-based-auth.html
+    const header = authorization({
+        method: 'GET', url: 'https://examplebucket.s3.amazonaws.com/test.txt',
+        headers: {
+            host: 'examplebucket.s3.amazonaws.com', range: 'bytes=0-9', 'x-amz-date': '20130524T000000Z',
+            'x-amz-content-sha256': 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'
+        }
+    }, { id: 'AKIAIOSFODNN7EXAMPLE', secret: 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY', region: 'us-east-1' })
+    assert.match(header, /Signature=f0e8bdb87c964420e857bd35b5d6ed310bd44f0170aba48dd91039c6036bdb41$/)
+})
+
 test('without AI requests left no unchecked picture is shown', async () => {
     process.env.AI_REVIEWS_PER_DAY = '1'
+    // Only found with the corrected name, so choosing it would take another request
+    commons = (search) => ({ body: search.startsWith('shakshuka') ? { query: { pages: [photo('Good.jpg')] } } : {} })
     await published()
     assert.deepEqual([(await mine())[0].status, (await catalogue())[0].strMealThumb], ['published', ''])
 })
@@ -275,9 +374,12 @@ test('pictures that are not free, too small or do not show the dish are not used
     await published()
     assert.equal((await catalogue())[0].strMealThumb, '')
     commons = () => ({ body: { query: { pages: [photo('Dog.jpg')] } } })
-    choose = () => says({ photo: 0 })
+    review = () => says({ approved: true, reason: '', photo: 0, recipe: RECIPE })
+    asked = []
     await published(others[0])
     assert.ok((await catalogue()).every((recipe: { strMealThumb: string }) => recipe.strMealThumb === ''))
+    // The same pictures aren't shown to the AI again
+    assert.equal(asked.length, 1)
 })
 
 test('two recipes with the same name are both kept', async () => {
