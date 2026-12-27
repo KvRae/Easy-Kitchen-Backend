@@ -82,3 +82,4 @@ Trust `.env.example` over `README.md`: the README lists variable names the code 
 - `POST /api/community/reports` emails `REPORTS_EMAIL`. Community recipes are hidden after `REPORTS_TO_HIDE` reports, each from a different account and a different device (`X-Device-Id`), and the email has a signed link to hide or show them.
 - Published texts are added to `/api/translations`. After changing what is published, call both `forgetCatalogue` and `forgetTranslations`.
 - Never send the author's name or email to Gemini. Usernames that are email addresses are cut at the @ (`publicName`).
+- `POST /api/ai/recipe` completes a half-written recipe for the app's form (`services/recipeFill.ts`). It keeps the user's name, servings and minutes, saves nothing and counts as a chef question.

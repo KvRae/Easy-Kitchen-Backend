@@ -65,6 +65,41 @@ router.post('/chat', aiCtrl.chat)
 
 /**
  * @swagger
+ * /api/ai/recipe:
+ *   post:
+ *     summary: Complete a recipe that the user is writing to share
+ *     description: Keeps what the user wrote and adds the missing ingredients, amounts and steps. Nothing is saved. Counts as a question to the chef.
+ *     tags: [AI]
+ *     parameters:
+ *       - { in: header, name: X-Device-Id, required: true, schema: { type: string } }
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [name]
+ *             properties:
+ *               name: { type: string, minLength: 3 }
+ *               ingredients: { type: array, items: { type: object, properties: { name: { type: string }, measure: { type: string } } } }
+ *               steps: { type: array, items: { type: string } }
+ *               servings: { type: integer }
+ *               minutes: { type: integer }
+ *               language: { type: string, enum: [en, fr, ar] }
+ *     responses:
+ *       200:
+ *         description: "{ recipe: { name, ingredients: [{ name, measure }], steps, servings, minutes }, remaining, limit }"
+ *       400:
+ *         description: The name is missing
+ *       422:
+ *         description: "The name isn't a dish (code blocked)"
+ *       429:
+ *         description: "A limit is reached. See /api/ai/chat"
+ */
+router.post('/recipe', aiCtrl.recipe)
+
+/**
+ * @swagger
  * /api/ai/scan:
  *   post:
  *     summary: List the foods in a photo of a fridge or a receipt, or estimate the nutrition of a meal

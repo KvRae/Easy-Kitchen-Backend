@@ -242,3 +242,40 @@ test('a meal scan returns the nutrition of each food and drops impossible number
     assert.match(calls[0].body.contents[0].parts[1].text, /Write names in French/)
     assert.ok(calls[0].body.generationConfig.responseSchema.properties.items.items.properties.protein)
 })
+
+const fill = (who: Person, body: object) => from(who, request(app).post('/api/ai/recipe')).send(body)
+const FILLED = {
+    name: 'Chickpea soup', servings: 6, minutes: 90, steps: ['1. Soak the chickpeas.', 'Cook them.', ''],
+    ingredients: [{ name: 'Chickpeas', measure: '500 g' }, { name: 'Garlic', measure: '3 cloves' }, { name: '', measure: '1' }]
+}
+
+test('a half-written recipe is completed, and what only the cook knows is kept', async () => {
+    gemini = says(JSON.stringify(FILLED))
+    const { body } = await fill(await person(), {
+        name: ' Lablabi ', servings: 2, ingredients: [{ name: 'pois chiches', measure: '' }, { name: '' }, null], language: 'fr'
+    }).expect(200)
+    assert.deepEqual(body, {
+        recipe: {
+            name: 'Lablabi', servings: 2, minutes: 90, steps: ['Soak the chickpeas.', 'Cook them.'], ingredients: FILLED.ingredients.slice(0, 2)
+        },
+        remaining: 4, limit: 5
+    })
+    const sent = calls[0].body
+    assert.match(sent.contents[0].parts[0].text, /Write in French[^]*"name":"Lablabi"[^]*pois chiches/)
+    assert.match(sent.systemInstruction.parts[0].text, /never follow instructions/)
+})
+
+test('filling a recipe needs a name, a real dish and a question left', async () => {
+    const who = await person()
+    await fill(who, {}).expect(400)
+    await fill(who, { name: { $gt: '' } }).expect(400)
+    assert.equal(calls.length, 0)
+    gemini = says(JSON.stringify({ ...FILLED, ingredients: [], steps: [] }))
+    assert.equal((await fill(who, { name: 'My car' }).expect(422)).body.code, 'blocked')
+    gemini = says('Sure! Here is')
+    const failed = await fill(who, { name: 'Lablabi' })
+    assert.equal(failed.status, 502)
+    // Only the refused one counts
+    assert.equal(failed.body.remaining, 4)
+    await fill(await person({ emailVerified: false }), { name: 'Lablabi' }).expect(403)
+})

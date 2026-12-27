@@ -1,6 +1,7 @@
 import { Request, RequestHandler, Response } from 'express'
 import { AiKind, AiUser, LimitCode, dailyLimit, remaining, reserve } from '../services/aiUsage'
 import { GeminiError, GeminiProblem, Part, geminiConfigured, generate } from '../services/gemini'
+import { fillRecipe, readPartial } from '../services/recipeFill'
 
 const DEVICE_ID = /^[\w-]{16,64}$/
 // A question from cook mode carries the whole recipe
@@ -165,6 +166,17 @@ export const chat: RequestHandler = async (req, res, next) => {
                 config: { maxOutputTokens: 2048 }
             })
         }))
+    } catch (error) {
+        return next(error)
+    }
+}
+
+/** Completes a recipe that someone is writing to share. Nothing is saved. Counts as a question to the chef. */
+export const recipe: RequestHandler = async (req, res, next) => {
+    const draft = readPartial(req.body)
+    if (draft.name.length < 3) return res.status(400).json({ error: 'name must be at least 3 characters', code: 'invalid' })
+    try {
+        return await answer(req, res, 'chat', async () => ({ recipe: await fillRecipe(draft, String(req.body.language)) }))
     } catch (error) {
         return next(error)
     }
